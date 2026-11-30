@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+**/.env.local
+
+# Dependencies and builds
+node_modules/
+.next/
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+
+# OS
+.DS_Store
+Thumbs.db
