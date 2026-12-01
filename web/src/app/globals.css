@@ -1,26 +1,55 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Identité visuelle CNAI-Bénin : on garde le bleu et l'orange de l'ancien site */
+@theme {
+  --color-primary: #004080;
+  --color-primary-dark: #00264d;
+  --color-accent: #ff8800;
+  --color-accent-hover: #cc6e00;
+  --color-success: #28a745;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #f2f4f6;
+  color: #1f2937;
+}
+
+@media (max-width: 1024px) {
+  body {
+    background: #e2e8f0;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+/* Bande d'annonce défilante (remplace l'ancien marquee) */
+@keyframes defilement {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.annonce-defile {
+  display: inline-block;
+  min-width: 200%;
+  animation: defilement 25s linear infinite;
+}
+
+.annonce-defile:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annonce-defile {
+    animation: none;
+  }
 }
