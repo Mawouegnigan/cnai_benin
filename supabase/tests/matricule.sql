@@ -1,4 +1,5 @@
 -- Test de la migration 2 : matricule et contraintes de profils.
+-- Le compteur de matricule est NATIONAL : une seule serie de numeros pour tout le pays.
 -- Tout est annule a la fin (rollback).
 begin;
 
@@ -29,17 +30,17 @@ select email, statut, matricule from public.profils order by email;
 
 do $$
 begin
-  -- 1. Numerotation par departement
+  -- 1. Numerotation NATIONALE : le numero ne repart pas a 1 par departement
   if (select matricule from public.profils where email = 'a1@test.local') is distinct from 'CNAI-ATL-0001' then
     raise exception 'ECHEC : a1 devrait avoir CNAI-ATL-0001';
   end if;
   if (select matricule from public.profils where email = 'a2@test.local') is distinct from 'CNAI-ATL-0002' then
     raise exception 'ECHEC : a2 devrait avoir CNAI-ATL-0002';
   end if;
-  if (select matricule from public.profils where email = 'b1@test.local') is distinct from 'CNAI-ZOU-0001' then
-    raise exception 'ECHEC : b1 devrait avoir CNAI-ZOU-0001';
+  if (select matricule from public.profils where email = 'b1@test.local') is distinct from 'CNAI-ZOU-0003' then
+    raise exception 'ECHEC : b1 devrait avoir CNAI-ZOU-0003';
   end if;
-  raise notice 'OK 1 : numerotation independante par departement';
+  raise notice 'OK 1 : numerotation nationale (compteur unique)';
 
   -- 2. Matricule immuable
   begin

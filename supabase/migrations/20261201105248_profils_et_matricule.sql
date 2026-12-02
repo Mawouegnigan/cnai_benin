@@ -73,18 +73,23 @@ create trigger trg_profils_updated_at
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------
--- compteurs_matricule : un compteur par département
+-- compteurs_matricule : UN SEUL compteur national (une seule ligne, id = 1)
+-- Le numéro ne repart pas à 1 par département.
 -- ---------------------------------------------------------------
 create table public.compteurs_matricule (
-  departement_id smallint primary key references public.departements (id) on delete restrict,
+  id smallint primary key default 1 check (id = 1),
   dernier_numero integer not null default 0 check (dernier_numero >= 0)
 );
 
+insert into public.compteurs_matricule (id, dernier_numero) values (1, 0);
+
 -- ---------------------------------------------------------------
 -- Matricule : attribué à la validation, jamais saisi, jamais modifié
--- Format : CNAI-{CODE_DEPT}-{NNNN}
--- L'upsert verrouille la ligne du compteur : deux validations simultanées
--- dans un même département ne peuvent pas obtenir le même numéro.
+-- Format : CNAI-{CODE_DEPT}-{NNNN}, NNNN = numéro du compteur national
+-- (4 chiffres minimum, jamais tronqué au-delà de 9999).
+-- L'UPDATE verrouille l'unique ligne du compteur : deux validations
+-- simultanées ne peuvent pas obtenir le même numéro. Si la transaction
+-- échoue, le compteur revient en arrière avec elle (pas de trou).
 -- ---------------------------------------------------------------
 create function public.profils_gerer_matricule()
 returns trigger
@@ -113,11 +118,10 @@ begin
     from public.departements
     where id = new.departement_id;
 
-    insert into public.compteurs_matricule as c (departement_id, dernier_numero)
-    values (new.departement_id, 1)
-    on conflict (departement_id)
-      do update set dernier_numero = c.dernier_numero + 1
-    returning c.dernier_numero into v_numero;
+    update public.compteurs_matricule
+    set dernier_numero = dernier_numero + 1
+    where id = 1
+    returning dernier_numero into v_numero;
 
     new.matricule := 'CNAI-' || v_code || '-' || lpad(v_numero::text, 4, '0');
     new.valide_le := coalesce(new.valide_le, now());
