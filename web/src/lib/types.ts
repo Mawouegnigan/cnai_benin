@@ -1,0 +1,476 @@
+﻿
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "actualites": {
+                  Row: {
+                    "auteur_id": string | null,"contenu": string | null,"created_at": string,"fichier_path": string | null,"id": string,"publiee": boolean,"publiee_le": string | null,"rubrique": Database["public"]['Enums']["rubrique_contenu"],"titre": string,"type_media": Database["public"]['Enums']["type_media"],"updated_at": string,"video_url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auteur_id"?: string | null,"contenu"?: string | null,"created_at"?: string,"fichier_path"?: string | null,"id"?: string,"publiee"?: boolean,"publiee_le"?: string | null,"rubrique": Database["public"]['Enums']["rubrique_contenu"],"titre": string,"type_media": Database["public"]['Enums']["type_media"],"updated_at"?: string,"video_url"?: string | null
+                  }
+                  Update: {
+                    "auteur_id"?: string | null,"contenu"?: string | null,"created_at"?: string,"fichier_path"?: string | null,"id"?: string,"publiee"?: boolean,"publiee_le"?: string | null,"rubrique"?: Database["public"]['Enums']["rubrique_contenu"],"titre"?: string,"type_media"?: Database["public"]['Enums']["type_media"],"updated_at"?: string,"video_url"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"adhesions": {
+                  Row: {
+                    "annee": number | null,"created_at": string,"date_debut": string,"date_fin": string,"id": string,"montant_fcfa": number,"paiement_id": string | null,"profil_id": string,"type": Database["public"]['Enums']["type_adhesion"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annee"?: never,"created_at"?: string,"date_debut": string,"date_fin": string,"id"?: string,"montant_fcfa": number,"paiement_id"?: string | null,"profil_id": string,"type": Database["public"]['Enums']["type_adhesion"],"updated_at"?: string
+                  }
+                  Update: {
+                    "annee"?: never,"created_at"?: string,"date_debut"?: string,"date_fin"?: string,"id"?: string,"montant_fcfa"?: number,"paiement_id"?: string | null,"profil_id"?: string,"type"?: Database["public"]['Enums']["type_adhesion"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "adhesions_paiement_id_fkey"
+      columns: ["paiement_id"]
+isOneToOne: true
+      referencedRelation: "paiements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "adhesions_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"annonces": {
+                  Row: {
+                    "active": boolean,"auteur_id": string | null,"created_at": string,"id": string,"lien": string | null,"ordre": number,"texte": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"auteur_id"?: string | null,"created_at"?: string,"id"?: string,"lien"?: string | null,"ordre"?: number,"texte": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"auteur_id"?: string | null,"created_at"?: string,"id"?: string,"lien"?: string | null,"ordre"?: number,"texte"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"communes": {
+                  Row: {
+                    "created_at": string,"departement_id": number,"id": number,"nom": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"departement_id": number,"id"?: never,"nom": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"departement_id"?: number,"id"?: never,"nom"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "communes_departement_id_fkey"
+      columns: ["departement_id"]
+isOneToOne: false
+      referencedRelation: "departements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"compteurs_matricule": {
+                  Row: {
+                    "dernier_numero": number,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dernier_numero"?: number,"id"?: number
+                  }
+                  Update: {
+                    "dernier_numero"?: number,"id"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"compteurs_quittance": {
+                  Row: {
+                    "annee": number,"dernier_numero": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annee": number,"dernier_numero"?: number
+                  }
+                  Update: {
+                    "annee"?: number,"dernier_numero"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"departements": {
+                  Row: {
+                    "code": string,"created_at": string,"id": number,"nom": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"id"?: never,"nom": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"id"?: never,"nom"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"journal_admin": {
+                  Row: {
+                    "acteur_id": string | null,"action": Database["public"]['Enums']["action_admin"],"cible_profil_id": string | null,"created_at": string,"details": NonNullable<Json>,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acteur_id"?: string | null,"action": Database["public"]['Enums']["action_admin"],"cible_profil_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string
+                  }
+                  Update: {
+                    "acteur_id"?: string | null,"action"?: Database["public"]['Enums']["action_admin"],"cible_profil_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"mandats_bureau": {
+                  Row: {
+                    "created_at": string,"cree_par": string | null,"date_debut": string,"date_fin": string | null,"departement_id": number | null,"id": string,"niveau": Database["public"]['Enums']["niveau_bureau"],"poste_id": number,"profil_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"cree_par"?: string | null,"date_debut"?: string,"date_fin"?: string | null,"departement_id"?: number | null,"id"?: string,"niveau": Database["public"]['Enums']["niveau_bureau"],"poste_id": number,"profil_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"cree_par"?: string | null,"date_debut"?: string,"date_fin"?: string | null,"departement_id"?: number | null,"id"?: string,"niveau"?: Database["public"]['Enums']["niveau_bureau"],"poste_id"?: number,"profil_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mandats_bureau_cree_par_fkey"
+      columns: ["cree_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mandats_bureau_departement_id_fkey"
+      columns: ["departement_id"]
+isOneToOne: false
+      referencedRelation: "departements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mandats_bureau_poste_id_fkey"
+      columns: ["poste_id"]
+isOneToOne: false
+      referencedRelation: "postes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mandats_bureau_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"paiements": {
+                  Row: {
+                    "confirme_le": string | null,"created_at": string,"donateur_email": string | null,"donateur_nom": string | null,"id": string,"mode_simulation": boolean,"montant_fcfa": number,"profil_id": string | null,"reference_fedapay": string | null,"statut": Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa": number,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                  }
+                  Update: {
+                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa"?: number,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type"?: Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paiements_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"parametres": {
+                  Row: {
+                    "cle": string,"description": string | null,"publique": boolean,"updated_at": string,"valeur": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cle": string,"description"?: string | null,"publique"?: boolean,"updated_at"?: string,"valeur": NonNullable<Json>
+                  }
+                  Update: {
+                    "cle"?: string,"description"?: string | null,"publique"?: boolean,"updated_at"?: string,"valeur"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"petition_signatures": {
+                  Row: {
+                    "id": string,"petition_id": number,"profil_id": string,"signe_le": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"petition_id": number,"profil_id": string,"signe_le"?: string
+                  }
+                  Update: {
+                    "id"?: string,"petition_id"?: number,"profil_id"?: string,"signe_le"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "petition_signatures_petition_id_fkey"
+      columns: ["petition_id"]
+isOneToOne: false
+      referencedRelation: "petitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "petition_signatures_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"petitions": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": number,"publiee_le": string | null,"texte": string,"titre": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"publiee_le"?: string | null,"texte": string,"titre": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"publiee_le"?: string | null,"texte"?: string,"titre"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"postes": {
+                  Row: {
+                    "actif": boolean,"confere_pouvoir": boolean,"created_at": string,"id": number,"libelle": string,"niveaux": (Database["public"]['Enums']["niveau_bureau"])[],"ordre": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actif"?: boolean,"confere_pouvoir"?: boolean,"created_at"?: string,"id"?: never,"libelle": string,"niveaux"?: (Database["public"]['Enums']["niveau_bureau"])[],"ordre"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "actif"?: boolean,"confere_pouvoir"?: boolean,"created_at"?: string,"id"?: never,"libelle"?: string,"niveaux"?: (Database["public"]['Enums']["niveau_bureau"])[],"ordre"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profils": {
+                  Row: {
+                    "commune_id": number,"created_at": string,"departement_id": number,"email": string,"etablissement": string | null,"id": string,"matricule": string | null,"motif_rejet": string | null,"nom": string,"notes_admin": string | null,"perimetre_departement_id": number | null,"photo_path": string | null,"prenom": string,"profession": string | null,"role": Database["public"]['Enums']["role_type"],"signature_path": string | null,"statut": Database["public"]['Enums']["statut_membre"],"telephone": string,"updated_at": string,"valide_le": string | null,"valide_par": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commune_id": number,"created_at"?: string,"departement_id": number,"email": string,"etablissement"?: string | null,"id": string,"matricule"?: string | null,"motif_rejet"?: string | null,"nom": string,"notes_admin"?: string | null,"perimetre_departement_id"?: number | null,"photo_path"?: string | null,"prenom": string,"profession"?: string | null,"role"?: Database["public"]['Enums']["role_type"],"signature_path"?: string | null,"statut"?: Database["public"]['Enums']["statut_membre"],"telephone": string,"updated_at"?: string,"valide_le"?: string | null,"valide_par"?: string | null
+                  }
+                  Update: {
+                    "commune_id"?: number,"created_at"?: string,"departement_id"?: number,"email"?: string,"etablissement"?: string | null,"id"?: string,"matricule"?: string | null,"motif_rejet"?: string | null,"nom"?: string,"notes_admin"?: string | null,"perimetre_departement_id"?: number | null,"photo_path"?: string | null,"prenom"?: string,"profession"?: string | null,"role"?: Database["public"]['Enums']["role_type"],"signature_path"?: string | null,"statut"?: Database["public"]['Enums']["statut_membre"],"telephone"?: string,"updated_at"?: string,"valide_le"?: string | null,"valide_par"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profils_commune_departement_fk"
+      columns: ["commune_id","departement_id"]
+isOneToOne: false
+      referencedRelation: "communes"
+      referencedColumns: ["id","departement_id"]
+    },{
+      foreignKeyName: "profils_perimetre_departement_id_fkey"
+      columns: ["perimetre_departement_id"]
+isOneToOne: false
+      referencedRelation: "departements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profils_valide_par_fkey"
+      columns: ["valide_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quittances": {
+                  Row: {
+                    "annee": number,"beneficiaire_email": string | null,"beneficiaire_nom": string,"code_verification": string,"created_at": string,"emise_le": string,"id": string,"mode_simulation": boolean,"montant_fcfa": number,"numero": string,"paiement_id": string,"pdf_path": string | null,"sequence": number,"type": Database["public"]['Enums']["type_paiement"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annee": number,"beneficiaire_email"?: string | null,"beneficiaire_nom": string,"code_verification": string,"created_at"?: string,"emise_le": string,"id"?: string,"mode_simulation": boolean,"montant_fcfa": number,"numero": string,"paiement_id": string,"pdf_path"?: string | null,"sequence": number,"type": Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                  }
+                  Update: {
+                    "annee"?: number,"beneficiaire_email"?: string | null,"beneficiaire_nom"?: string,"code_verification"?: string,"created_at"?: string,"emise_le"?: string,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa"?: number,"numero"?: string,"paiement_id"?: string,"pdf_path"?: string | null,"sequence"?: number,"type"?: Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quittances_paiement_id_fkey"
+      columns: ["paiement_id"]
+isOneToOne: true
+      referencedRelation: "paiements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "actualite_chemin_valide":
+{ Args: { "p_chemin": string,"p_type": Database["public"]['Enums']["type_media"] }; Returns: boolean
+                           },
+"actualite_video_url_valide":
+{ Args: { "p_type": Database["public"]['Enums']["type_media"],"p_url": string }; Returns: boolean
+                           },
+"annonce_lien_valide":
+{ Args: { "p_lien": string }; Returns: boolean
+                           },
+"est_admin_national":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"est_membre_valide":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"perimetre_admin_departement":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"peut_gerer_profil":
+{ Args: { "p_cible": string }; Returns: boolean
+                           },
+"quittance_cle_controle":
+{ Args: { "p_aaaamm": string,"p_sequence": number,"p_type": Database["public"]['Enums']["type_paiement"] }; Returns: string
+                           },
+"quittance_numero_valide":
+{ Args: { "p_numero": string }; Returns: boolean
+                           },
+"quittances_generer_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"recalculer_role":
+{ Args: { "p_profil_id": string }; Returns: undefined
+                           }
+          }
+          Enums: {
+            "action_admin": "validation"|"rejet"|"suspension"|"reactivation"|"reouverture"|"changement_role"|"mandat_cree"|"mandat_termine"|"mandat_modifie","niveau_bureau": "departemental"|"national","role_type": "admin_national"|"admin_departement"|"membre","rubrique_contenu": "actualite"|"realisation","statut_membre": "en_attente"|"valide"|"rejete"|"suspendu","statut_paiement": "en_attente"|"confirme"|"echoue"|"annule","type_adhesion": "inscription"|"renouvellement","type_media": "texte"|"image"|"video"|"document","type_paiement": "inscription"|"renouvellement"|"don"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "action_admin": ["validation", "rejet", "suspension", "reactivation", "reouverture", "changement_role", "mandat_cree", "mandat_termine", "mandat_modifie"],"niveau_bureau": ["departemental", "national"],"role_type": ["admin_national", "admin_departement", "membre"],"rubrique_contenu": ["actualite", "realisation"],"statut_membre": ["en_attente", "valide", "rejete", "suspendu"],"statut_paiement": ["en_attente", "confirme", "echoue", "annule"],"type_adhesion": ["inscription", "renouvellement"],"type_media": ["texte", "image", "video", "document"],"type_paiement": ["inscription", "renouvellement", "don"]
+          }
+        }
+} as const
