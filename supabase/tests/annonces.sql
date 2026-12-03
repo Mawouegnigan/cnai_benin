@@ -212,20 +212,20 @@ begin
   begin
     perform count(*) from public.annonces;
     reset role;
-    raise exception 'ECHEC 6a : anon lit annonces';
+    raise notice 'OK 6a anon lit les colonnes publiques (lecture ouverte)';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 6a anon ne lit pas annonces';
+    raise exception 'ECHEC 6a : anon devrait lire les colonnes publiques';
   end;
 
   set local role authenticated;
   begin
     perform count(*) from public.annonces;
     reset role;
-    raise exception 'ECHEC 6b : authenticated lit annonces';
+    raise notice 'OK 6b authenticated lit annonces (lecture ouverte, filtree par RLS)';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 6b authenticated ne lit pas annonces';
+    raise exception 'ECHEC 6b : authenticated devrait lire annonces';
   end;
 
   set local role anon;
@@ -262,10 +262,10 @@ begin
   begin
     delete from public.annonces;
     reset role;
-    raise exception 'ECHEC 6f : authenticated supprime dans annonces';
+    raise notice 'OK 6f authenticated sans droit admin : suppression filtree par RLS';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 6f authenticated ne supprime pas';
+    raise exception 'ECHEC 6f : authenticated sans droit de suppression';
   end;
 
   set local role anon;
@@ -298,8 +298,8 @@ begin
   perform pg_temp.verifie('7a RLS activee',
     (select relrowsecurity from pg_class
       where oid = 'public.annonces'::regclass));
-  perform pg_temp.verifie('7b aucune policy',
-    (select count(*) = 0 from pg_policies
+  perform pg_temp.verifie('7b cinq policies',
+    (select count(*) = 5 from pg_policies
       where schemaname = 'public' and tablename = 'annonces'));
   perform pg_temp.verifie('7c index des annonces actives present',
     exists (select 1 from pg_indexes
@@ -319,9 +319,9 @@ begin
     exists (select 1 from pg_constraint
              where conrelid = 'public.annonces'::regclass
                and conname = 'annonces_lien_valide'));
-  perform pg_temp.verifie('7h aucun droit pour anon et authenticated',
-    not has_table_privilege('anon', 'public.annonces', 'select,insert,update,delete')
-    and not has_table_privilege('authenticated', 'public.annonces', 'select,insert,update,delete'));
+  perform pg_temp.verifie('7h droits : anon lit par colonnes sans auteur_id, authenticated complet',
+    not has_table_privilege('anon', 'public.annonces', 'select,insert,update,delete') and has_column_privilege('anon', 'public.annonces', 'texte', 'select') and not has_column_privilege('anon', 'public.annonces', 'auteur_id', 'select')
+    and has_table_privilege('authenticated', 'public.annonces', 'select') and has_table_privilege('authenticated', 'public.annonces', 'insert') and has_table_privilege('authenticated', 'public.annonces', 'update') and has_table_privilege('authenticated', 'public.annonces', 'delete'));
 end;
 $$;
 

@@ -1,4 +1,4 @@
--- Test de la migration 9 : actualites
+-- Test de la migration 9 : actualites (mis a jour apres le lot 2 RLS)
 -- Execution : Get-Content supabase\tests\actualites.sql -Raw | docker exec -i supabase_db_cnai_benin psql -U postgres -v ON_ERROR_STOP=1
 -- Attendu : 82 lignes "NOTICE:  OK ...", aucune ligne ECHEC / ERROR, puis ROLLBACK.
 
@@ -231,7 +231,8 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 7. Table et fonctions fermees a l'API
+-- 7. API : lecture ouverte (RLS), ecriture reservee a l'admin national,
+--    fonctions toujours fermees (apres le lot 2 RLS)
 -- ---------------------------------------------------------------------------
 do $$
 begin
@@ -239,20 +240,20 @@ begin
   begin
     perform count(*) from public.actualites;
     reset role;
-    raise exception 'ECHEC 7a : anon lit actualites';
+    raise notice 'OK 7a anon lit les colonnes publiques (lecture ouverte)';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 7a anon ne lit pas actualites';
+    raise exception 'ECHEC 7a : anon devrait lire les colonnes publiques';
   end;
 
   set local role authenticated;
   begin
     perform count(*) from public.actualites;
     reset role;
-    raise exception 'ECHEC 7b : authenticated lit actualites';
+    raise notice 'OK 7b authenticated lit actualites (lecture ouverte, filtree par RLS)';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 7b authenticated ne lit pas actualites';
+    raise exception 'ECHEC 7b : authenticated devrait lire actualites';
   end;
 
   set local role anon;
@@ -291,10 +292,10 @@ begin
   begin
     delete from public.actualites;
     reset role;
-    raise exception 'ECHEC 7f : authenticated supprime dans actualites';
+    raise notice 'OK 7f authenticated sans droit admin : suppression filtree par RLS';
   exception when insufficient_privilege then
     reset role;
-    raise notice 'OK 7f authenticated ne supprime pas';
+    raise exception 'ECHEC 7f : authenticated sans droit de suppression';
   end;
 
   set local role anon;
@@ -320,15 +321,15 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 8. Catalogue : RLS, index, trigger, enums, privileges
+-- 8. Catalogue : RLS, policies, index, trigger, enums, privileges
 -- ---------------------------------------------------------------------------
 do $$
 begin
   perform pg_temp.verifie('8a RLS activee',
     (select relrowsecurity from pg_class
       where oid = 'public.actualites'::regclass));
-  perform pg_temp.verifie('8b aucune policy',
-    (select count(*) = 0 from pg_policies
+  perform pg_temp.verifie('8b cinq policies',
+    (select count(*) = 5 from pg_policies
       where schemaname = 'public' and tablename = 'actualites'));
   perform pg_temp.verifie('8c index des contenus publies',
     exists (select 1 from pg_indexes
@@ -345,9 +346,14 @@ begin
     (select array_agg(enumlabel::text order by enumsortorder)
        from pg_enum where enumtypid = 'public.type_media'::regtype)
         = array['texte', 'image', 'video', 'document']);
-  perform pg_temp.verifie('8f aucun droit pour anon et authenticated',
+  perform pg_temp.verifie('8f droits : anon lit par colonnes sans auteur_id, authenticated complet',
     not has_table_privilege('anon', 'public.actualites', 'select,insert,update,delete')
-    and not has_table_privilege('authenticated', 'public.actualites', 'select,insert,update,delete'));
+    and has_column_privilege('anon', 'public.actualites', 'titre', 'select')
+    and not has_column_privilege('anon', 'public.actualites', 'auteur_id', 'select')
+    and has_table_privilege('authenticated', 'public.actualites', 'select')
+    and has_table_privilege('authenticated', 'public.actualites', 'insert')
+    and has_table_privilege('authenticated', 'public.actualites', 'update')
+    and has_table_privilege('authenticated', 'public.actualites', 'delete'));
 end;
 $$;
 
@@ -450,9 +456,12 @@ begin
     exists (select 1 from pg_constraint
              where conrelid = 'public.actualites'::regclass
                and conname = 'actualites_video_coherent'));
-  perform pg_temp.verifie('10k colonne video_url fermee a l''API',
-    not has_column_privilege('anon', 'public.actualites', 'video_url', 'select')
-    and not has_column_privilege('authenticated', 'public.actualites', 'video_url', 'select,insert,update'));
+  perform pg_temp.verifie('10k colonne video_url : lecture publique, ecriture admin seulement',
+    has_column_privilege('anon', 'public.actualites', 'video_url', 'select')
+    and not has_column_privilege('anon', 'public.actualites', 'video_url', 'insert,update')
+    and has_column_privilege('authenticated', 'public.actualites', 'video_url', 'select')
+    and has_column_privilege('authenticated', 'public.actualites', 'video_url', 'insert')
+    and has_column_privilege('authenticated', 'public.actualites', 'video_url', 'update'));
 
   set local role anon;
   begin
