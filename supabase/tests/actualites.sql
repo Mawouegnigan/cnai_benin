@@ -1,6 +1,6 @@
 -- Test de la migration 9 : actualites
 -- Execution : Get-Content supabase\tests\actualites.sql -Raw | docker exec -i supabase_db_cnai_benin psql -U postgres -v ON_ERROR_STOP=1
--- Attendu : 52 lignes "NOTICE:  OK ...", aucune ligne ECHEC / ERROR, puis ROLLBACK.
+-- Attendu : 82 lignes "NOTICE:  OK ...", aucune ligne ECHEC / ERROR, puis ROLLBACK.
 
 begin;
 
@@ -49,10 +49,10 @@ begin
     public.actualite_chemin_valide('image', 'actualites/photo.JPG') is true);
   perform pg_temp.verifie('1e image avec pdf refusee',
     public.actualite_chemin_valide('image', 'actualites/a.pdf') is false);
-  perform pg_temp.verifie('1f video mp4',
-    public.actualite_chemin_valide('video', 'actualites/v.mp4') is true);
-  perform pg_temp.verifie('1g video mov refusee',
-    public.actualite_chemin_valide('video', 'actualites/v.mov') is false);
+  perform pg_temp.verifie('1f video avec chemin refuse',
+    public.actualite_chemin_valide('video', 'actualites/v.mp4') is false);
+  perform pg_temp.verifie('1g video sans chemin accepte',
+    public.actualite_chemin_valide('video', null) is true);
   perform pg_temp.verifie('1h document pdf',
     public.actualite_chemin_valide('document', 'actualites/d.pdf') is true);
   perform pg_temp.verifie('1i document docx refuse',
@@ -348,6 +348,121 @@ begin
   perform pg_temp.verifie('8f aucun droit pour anon et authenticated',
     not has_table_privilege('anon', 'public.actualites', 'select,insert,update,delete')
     and not has_table_privilege('authenticated', 'public.actualites', 'select,insert,update,delete'));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 9. Fonction pure actualite_video_url_valide
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  perform pg_temp.verifie('9a youtube watch accepte',
+    public.actualite_video_url_valide('video', 'https://www.youtube.com/watch?v=abc123') is true);
+  perform pg_temp.verifie('9b youtu.be accepte',
+    public.actualite_video_url_valide('video', 'https://youtu.be/abc123') is true);
+  perform pg_temp.verifie('9c player.vimeo.com accepte',
+    public.actualite_video_url_valide('video', 'https://player.vimeo.com/video/123456') is true);
+  perform pg_temp.verifie('9d fb.watch accepte',
+    public.actualite_video_url_valide('video', 'https://fb.watch/abc123/') is true);
+  perform pg_temp.verifie('9e www.facebook.com accepte',
+    public.actualite_video_url_valide('video', 'https://www.facebook.com/page/videos/123') is true);
+  perform pg_temp.verifie('9f schema et hote en majuscules acceptes',
+    public.actualite_video_url_valide('video', 'HTTPS://WWW.YOUTUBE.COM/watch?v=x') is true);
+  perform pg_temp.verifie('9g video sans lien refusee',
+    public.actualite_video_url_valide('video', null) is false);
+  perform pg_temp.verifie('9h texte avec lien refuse',
+    public.actualite_video_url_valide('texte', 'https://youtu.be/abc') is false);
+  perform pg_temp.verifie('9i image avec lien refuse',
+    public.actualite_video_url_valide('image', 'https://youtu.be/abc') is false);
+  perform pg_temp.verifie('9j http refuse',
+    public.actualite_video_url_valide('video', 'http://youtu.be/abc') is false);
+  perform pg_temp.verifie('9k hote inconnu refuse',
+    public.actualite_video_url_valide('video', 'https://dailymotion.com/video/x') is false);
+  perform pg_temp.verifie('9l astuce userinfo refusee',
+    public.actualite_video_url_valide('video', 'https://youtube.com@evil.com/x') is false);
+  perform pg_temp.verifie('9m sous-domaine non liste refuse',
+    public.actualite_video_url_valide('video', 'https://evil.youtube.com/x') is false);
+  perform pg_temp.verifie('9n suffixe de domaine refuse',
+    public.actualite_video_url_valide('video', 'https://youtube.com.evil.com/x') is false);
+  perform pg_temp.verifie('9o hote sans chemin refuse',
+    public.actualite_video_url_valide('video', 'https://youtube.com') is false);
+  perform pg_temp.verifie('9p espace refuse',
+    public.actualite_video_url_valide('video', 'https://youtu.be/a b') is false);
+  perform pg_temp.verifie('9q lien de 500 caracteres accepte',
+    public.actualite_video_url_valide('video', 'https://youtu.be/' || repeat('a', 483)) is true);
+  perform pg_temp.verifie('9r lien de 501 caracteres refuse',
+    public.actualite_video_url_valide('video', 'https://youtu.be/' || repeat('a', 484)) is false);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 10. Table : contenu video par lien
+-- ---------------------------------------------------------------------------
+insert into public.actualites (id, rubrique, type_media, titre, video_url)
+values ('00000000-0000-0000-0000-0000000000d1', 'realisation', 'video', 'Video D',
+        'https://youtu.be/abc123');
+
+do $$
+begin
+  perform pg_temp.verifie('10a video avec lien inseree, sans fichier',
+    (select type_media = 'video' and video_url = 'https://youtu.be/abc123'
+            and fichier_path is null and publiee and publiee_le is not null
+       from public.actualites
+      where id = '00000000-0000-0000-0000-0000000000d1'));
+  perform pg_temp.exige_erreur('10b video sans lien',
+    $q$insert into public.actualites (rubrique, type_media, titre)
+       values ('actualite', 'video', 'T')$q$, '23514');
+  perform pg_temp.exige_erreur('10c video avec fichier',
+    $q$insert into public.actualites (rubrique, type_media, titre, video_url, fichier_path)
+       values ('actualite', 'video', 'T', 'https://youtu.be/abc', 'actualites/v.mp4')$q$, '23514');
+  perform pg_temp.exige_erreur('10d texte avec lien',
+    $q$insert into public.actualites (rubrique, type_media, titre, contenu, video_url)
+       values ('actualite', 'texte', 'T', 'x', 'https://youtu.be/abc')$q$, '23514');
+  perform pg_temp.exige_erreur('10e image avec lien',
+    $q$insert into public.actualites (rubrique, type_media, titre, fichier_path, video_url)
+       values ('actualite', 'image', 'T', 'actualites/a.png', 'https://youtu.be/abc')$q$, '23514');
+  perform pg_temp.exige_erreur('10f video hote inconnu',
+    $q$insert into public.actualites (rubrique, type_media, titre, video_url)
+       values ('actualite', 'video', 'T', 'https://dailymotion.com/video/x')$q$, '23514');
+  perform pg_temp.exige_erreur('10g modification vers http refusee',
+    $q$update public.actualites set video_url = 'http://vimeo.com/123'
+       where id = '00000000-0000-0000-0000-0000000000d1'$q$, '23514');
+  perform pg_temp.exige_erreur('10h type video immuable',
+    $q$update public.actualites set type_media = 'texte', video_url = null, contenu = 'x'
+       where id = '00000000-0000-0000-0000-0000000000d1'$q$, 'P0001');
+end;
+$$;
+
+update public.actualites set video_url = 'https://vimeo.com/123456'
+ where id = '00000000-0000-0000-0000-0000000000d1';
+
+do $$
+begin
+  perform pg_temp.verifie('10i lien modifiable',
+    (select video_url = 'https://vimeo.com/123456' from public.actualites
+      where id = '00000000-0000-0000-0000-0000000000d1'));
+end;
+$$;
+
+do $$
+begin
+  perform pg_temp.verifie('10j contrainte video presente',
+    exists (select 1 from pg_constraint
+             where conrelid = 'public.actualites'::regclass
+               and conname = 'actualites_video_coherent'));
+  perform pg_temp.verifie('10k colonne video_url fermee a l''API',
+    not has_column_privilege('anon', 'public.actualites', 'video_url', 'select')
+    and not has_column_privilege('authenticated', 'public.actualites', 'video_url', 'select,insert,update'));
+
+  set local role anon;
+  begin
+    perform public.actualite_video_url_valide('texte', null);
+    reset role;
+    raise exception 'ECHEC 10l : anon execute actualite_video_url_valide';
+  exception when insufficient_privilege then
+    reset role;
+    raise notice 'OK 10l anon n''execute pas actualite_video_url_valide';
+  end;
 end;
 $$;
 
