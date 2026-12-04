@@ -77,6 +77,11 @@ export default function Header() {
           >
             {/* Version « non connecté » ; la version connectée viendra avec l'authentification */}
             <li>
+              <Link href="/inscription" className={sousLienClasse}>
+                S&apos;inscrire
+              </Link>
+            </li>
+            <li>
               <Link href="/connexion" className={sousLienClasse}>
                 Se connecter
               </Link>
