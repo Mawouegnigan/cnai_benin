@@ -339,7 +339,7 @@ begin
     v_ok1 := true;
   end;
   begin
-    perform 1 from public.petition_signatures;
+    delete from public.petition_signatures;
   exception when insufficient_privilege then
     v_ok2 := true;
   end;

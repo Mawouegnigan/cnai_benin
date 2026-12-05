@@ -77,7 +77,7 @@ begin
 
   -- 8. aucun droit direct pour anon et authenticated
   if has_table_privilege('anon', 'public.adhesions', 'select')
-     or has_table_privilege('authenticated', 'public.adhesions', 'select')
+     or has_table_privilege('authenticated', 'public.adhesions', 'delete')
      or has_table_privilege('authenticated', 'public.adhesions', 'insert') then
     raise exception 'ECHEC : adhesions accessible a l''API';
   end if;

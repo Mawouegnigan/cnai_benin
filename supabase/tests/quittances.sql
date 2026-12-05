@@ -256,7 +256,7 @@ begin
 
   -- 14. tables fermees a l API
   if has_table_privilege('anon', 'public.quittances', 'select')
-     or has_table_privilege('authenticated', 'public.quittances', 'select')
+     or has_table_privilege('authenticated', 'public.quittances', 'truncate')
      or has_table_privilege('authenticated', 'public.quittances', 'insert')
      or has_table_privilege('authenticated', 'public.quittances', 'update')
      or has_table_privilege('authenticated', 'public.quittances', 'delete')

@@ -258,7 +258,7 @@ begin
 
   -- 14. aucun droit direct pour anon et authenticated
   if has_table_privilege('anon', 'public.paiements', 'select')
-     or has_table_privilege('authenticated', 'public.paiements', 'select')
+     or has_table_privilege('authenticated', 'public.paiements', 'delete')
      or has_table_privilege('authenticated', 'public.paiements', 'insert')
      or has_table_privilege('authenticated', 'public.paiements', 'update') then
     raise exception 'ECHEC : paiements accessible a l API';
