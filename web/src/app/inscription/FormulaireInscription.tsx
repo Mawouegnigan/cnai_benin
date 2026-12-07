@@ -11,12 +11,18 @@ type Commune = { id: number; departement_id: number; nom: string };
 
 const champ = "w-full rounded-[5px] border border-[#ccc] p-2.5 text-base";
 
+function formaterMontant(montant: number): string {
+  return String(montant).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+}
+
 export default function FormulaireInscription({
   departements,
   communes,
+  montantFcfa,
 }: {
   departements: Departement[];
   communes: Commune[];
+  montantFcfa: number | null;
 }) {
   const [etat, action, enCours] = useActionState(inscrire, ETAT_INITIAL);
   const [departement, setDepartement] = useState("");
@@ -101,11 +107,14 @@ export default function FormulaireInscription({
         <div className="mt-5 rounded-[10px] border-l-[5px] border-primary bg-[#e6f0fa] p-[15px] text-left">
           <h3 className="font-bold">💳 Paiement obligatoire</h3>
           <p>L&apos;inscription ne sera validée qu&apos;après paiement des frais d&apos;adhésion.</p>
-          <p>
-            <strong>Montant :</strong> 2000 FCFA
-          </p>
+          {montantFcfa !== null && (
+            <p>
+              <strong>Montant :</strong> {formaterMontant(montantFcfa)} FCFA
+            </p>
+          )}
         </div>
-      <p className="text-center">
+
+        <p className="text-center">
           Déjà un compte ?{" "}
           <Link href="/connexion" className="font-semibold text-primary underline">
             Se connecter

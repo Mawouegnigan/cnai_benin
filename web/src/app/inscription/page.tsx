@@ -7,10 +7,17 @@ export const metadata = { title: "Inscription - CNAI-Bénin" };
 
 export default async function PageInscription() {
   const supabase = await creerClientServeur();
-  const [resDepartements, resCommunes] = await Promise.all([
+  const [resDepartements, resCommunes, resMontant] = await Promise.all([
     supabase.from("departements").select("id, nom").order("nom", { ascending: true }),
     supabase.from("communes").select("id, departement_id, nom").order("nom", { ascending: true }),
+    supabase.from("parametres").select("valeur").eq("cle", "montant_inscription_fcfa").maybeSingle(),
   ]);
+
+  const valeurMontant = resMontant.data?.valeur;
+  const montantFcfa =
+    typeof valeurMontant === "number" && Number.isInteger(valeurMontant) && valeurMontant > 0
+      ? valeurMontant
+      : null;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -19,6 +26,7 @@ export default async function PageInscription() {
         <FormulaireInscription
           departements={resDepartements.data ?? []}
           communes={resCommunes.data ?? []}
+          montantFcfa={montantFcfa}
         />
       </main>
       <Footer />
