@@ -205,6 +205,7 @@ begin
   exception when check_violation then
     raise notice 'OK 13c : paiement non confirme refuse';
   end;
+    update public.paiements set statut = 'echoue' where id = v_attente;
 
   -- 13d. paiement d'un autre membre refuse
   insert into public.paiements (type, montant_fcfa, profil_id, reference_fedapay)
