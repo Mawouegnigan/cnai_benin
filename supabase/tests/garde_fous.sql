@@ -397,16 +397,20 @@ do $$
 declare
   c_e1 constant uuid := '00000000-0000-0000-0000-0000000000e1';
 begin
-  perform pg_temp.verifier(
-    not has_table_privilege('authenticated', 'public.journal_admin', 'SELECT,INSERT,UPDATE,DELETE')
-    and not has_table_privilege('anon', 'public.journal_admin', 'SELECT,INSERT,UPDATE,DELETE'),
-    '7a aucun droit direct pour anon et authenticated');
+    perform pg_temp.verifier(
+    has_table_privilege('authenticated', 'public.journal_admin', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.journal_admin', 'INSERT,UPDATE,DELETE,TRUNCATE')
+    and not has_table_privilege('anon', 'public.journal_admin', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'),
+    '7a anon sans droit, authenticated en lecture seule');
   perform pg_temp.essayer(c_e1,
     $q$insert into public.journal_admin (action) values ('validation')$q$,
     '42501', '7b insertion API refusee');
-  perform pg_temp.essayer(c_e1,
-    $q$select count(*) from public.journal_admin$q$,
-    '42501', '7c lecture API directe refusee');
+  if (select count(*) from public.journal_admin) = 0 then
+    raise exception 'ECHEC 7c : journal vide, controle sans valeur';
+  end if;
+  perform pg_temp.essayer('00000000-0000-0000-0000-0000000000e3',
+    $q$select 1 / (1 - least(count(*), 1)) from public.journal_admin$q$,
+    'aucune', '7c un non-admin ne voit aucune ligne du journal');
 end;
 $$;
 
