@@ -328,6 +328,12 @@ isOneToOne: true
 "annonce_lien_valide":
 { Args: { "p_lien": string }; Returns: boolean
                            },
+"confirmer_paiement":
+{ Args: { "p_devise": string,"p_montant": number,"p_reference": string }; Returns: string
+                           },
+"creer_paiement_inscription":
+{ Args: { "p_profil": string }; Returns: string
+                           },
 "est_admin_national":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -354,7 +360,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "action_admin": "validation"|"rejet"|"suspension"|"reactivation"|"reouverture"|"changement_role"|"mandat_cree"|"mandat_termine"|"mandat_modifie","niveau_bureau": "departemental"|"national","role_type": "admin_national"|"admin_departement"|"membre","rubrique_contenu": "actualite"|"realisation","statut_membre": "en_attente"|"valide"|"rejete"|"suspendu","statut_paiement": "en_attente"|"confirme"|"echoue"|"annule","type_adhesion": "inscription"|"renouvellement","type_media": "texte"|"image"|"video"|"document","type_paiement": "inscription"|"renouvellement"|"don"
+            "action_admin": "validation"|"rejet"|"suspension"|"reactivation"|"reouverture"|"changement_role"|"mandat_cree"|"mandat_termine"|"mandat_modifie"|"paiement_confirme"|"paiement_expire"|"paiement_confirmation_tardive","niveau_bureau": "departemental"|"national","role_type": "admin_national"|"admin_departement"|"membre","rubrique_contenu": "actualite"|"realisation","statut_membre": "en_attente"|"valide"|"rejete"|"suspendu","statut_paiement": "en_attente"|"confirme"|"echoue"|"annule","type_adhesion": "inscription"|"renouvellement","type_media": "texte"|"image"|"video"|"document","type_paiement": "inscription"|"renouvellement"|"don"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -470,7 +476,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "action_admin": ["validation", "rejet", "suspension", "reactivation", "reouverture", "changement_role", "mandat_cree", "mandat_termine", "mandat_modifie"],"niveau_bureau": ["departemental", "national"],"role_type": ["admin_national", "admin_departement", "membre"],"rubrique_contenu": ["actualite", "realisation"],"statut_membre": ["en_attente", "valide", "rejete", "suspendu"],"statut_paiement": ["en_attente", "confirme", "echoue", "annule"],"type_adhesion": ["inscription", "renouvellement"],"type_media": ["texte", "image", "video", "document"],"type_paiement": ["inscription", "renouvellement", "don"]
+            "action_admin": ["validation", "rejet", "suspension", "reactivation", "reouverture", "changement_role", "mandat_cree", "mandat_termine", "mandat_modifie", "paiement_confirme", "paiement_expire", "paiement_confirmation_tardive"],"niveau_bureau": ["departemental", "national"],"role_type": ["admin_national", "admin_departement", "membre"],"rubrique_contenu": ["actualite", "realisation"],"statut_membre": ["en_attente", "valide", "rejete", "suspendu"],"statut_paiement": ["en_attente", "confirme", "echoue", "annule"],"type_adhesion": ["inscription", "renouvellement"],"type_media": ["texte", "image", "video", "document"],"type_paiement": ["inscription", "renouvellement", "don"]
           }
         }
 } as const
