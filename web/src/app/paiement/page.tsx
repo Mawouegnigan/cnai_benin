@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import BoutonPayer from "./BoutonPayer";
+import BoutonSimuler from "./simuler/BoutonSimuler";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Paiement - CNAI-Bénin" };
@@ -22,7 +23,7 @@ export default async function PagePaiement() {
   if (!user) redirect("/connexion");
 
   const [profilRes, parametresRes, paiementsRes] = await Promise.all([
-    supabase.from("profils").select("nom, prenom").eq("id", user.id).maybeSingle(),
+    supabase.from("profils").select("nom, prenom, statut").eq("id", user.id).maybeSingle(),
     supabase
       .from("parametres")
       .select("cle, valeur")
@@ -58,6 +59,8 @@ export default async function PagePaiement() {
   const confirme = statuts.includes("confirme");
   const enAttente = statuts.includes("en_attente");
   const dernier = statuts[0];
+  const profilBloque =
+    profil?.statut === "rejete" || profil?.statut === "suspendu";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -86,8 +89,12 @@ export default async function PagePaiement() {
             {simulation && (
               <p className={ligne}>Paiement simulé : aucun argent n&apos;est prélevé.</p>
             )}
-            {confirme ? (
+                        {confirme ? (
               <p className={ligne}>Votre inscription est déjà confirmée.</p>
+            ) : profilBloque ? (
+              <p className={`${ligne} font-bold text-[red]`}>
+                Votre profil ne permet pas d&apos;effectuer ce paiement.
+              </p>
             ) : (
               <>
                 {enAttente ? (
@@ -102,6 +109,7 @@ export default async function PagePaiement() {
                 <BoutonPayer
                   libelle={enAttente ? "Relancer le paiement" : `Payer ${montantTexte} FCFA`}
                 />
+                {enAttente && simulation && <BoutonSimuler />}
               </>
             )}
           </>
