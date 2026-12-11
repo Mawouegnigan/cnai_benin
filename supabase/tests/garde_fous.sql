@@ -108,6 +108,21 @@ begin
 end;
 $$;
 
+-- Paiements d'inscription confirmes pour e3 et ea : depuis la migration 21,
+-- une validation par l'API exige un paiement d'inscription confirme (tests 5a et 5e).
+-- Parcours reel : creation en attente, puis confirmation (la garde pose confirme_le).
+insert into public.paiements (type, montant_fcfa, profil_id, reference_fedapay)
+select 'inscription',
+       (select (p.valeur #>> '{}')::integer from public.parametres p where p.cle = 'montant_inscription_fcfa'),
+       v.id::uuid, v.ref
+from (values
+  ('00000000-0000-0000-0000-0000000000e3', 'SIM-TEST-E3'),
+  ('00000000-0000-0000-0000-0000000000ea', 'SIM-TEST-EA')
+) as v(id, ref);
+
+update public.paiements set statut = 'confirme'
+ where reference_fedapay in ('SIM-TEST-E3', 'SIM-TEST-EA');
+
 -- Droits et policies TEMPORAIRES sur profils (annules au rollback)
 grant select, insert, update on public.profils to authenticated;
 create policy garde_test_profils on public.profils

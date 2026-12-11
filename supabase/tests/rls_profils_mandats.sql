@@ -97,6 +97,16 @@ begin
   update public.profils set statut = 'suspendu' where id = ue;
 end $$;
 
+-- Paiement d'inscription confirme pour C : depuis la migration 21,
+-- une validation par l'API exige un paiement d'inscription confirme (test 3f).
+insert into public.paiements (type, montant_fcfa, profil_id, reference_fedapay)
+select 'inscription',
+       (select (p.valeur #>> '{}')::integer from public.parametres p where p.cle = 'montant_inscription_fcfa'),
+       '00000000-0000-0000-0000-0000000000c1'::uuid, 'SIM-TEST-C1';
+
+update public.paiements set statut = 'confirme'
+ where reference_fedapay = 'SIM-TEST-C1';
+
 -- ===== 1 : LECTURE DES PROFILS =====
 do $$
 declare
