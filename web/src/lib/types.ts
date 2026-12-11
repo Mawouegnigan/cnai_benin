@@ -1,4 +1,4 @@
-﻿
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -339,6 +339,9 @@ isOneToOne: true
                            },
 "est_membre_valide":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"paiement_inscription_confirme":
+{ Args: { "p_profil": string }; Returns: boolean
                            },
 "perimetre_admin_departement":
 { Args: Record<PropertyKey, never>; Returns: number
