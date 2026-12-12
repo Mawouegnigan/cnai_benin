@@ -1,11 +1,8 @@
-import { creerClientServeur } from "@/lib/supabase/serveur";
+import { lireSession } from "@/lib/session";
 import MenuEntete from "./MenuEntete";
 
 export default async function Header() {
-  const supabase = await creerClientServeur();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { connecte, estAdminNational } = await lireSession();
 
-  return <MenuEntete connecte={user !== null} />;
+  return <MenuEntete connecte={connecte} estAdminNational={estAdminNational} />;
 }

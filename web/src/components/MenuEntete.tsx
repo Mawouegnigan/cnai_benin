@@ -9,7 +9,13 @@ const lienClasse =
 const sousLienClasse =
   "block px-3 py-2 text-white hover:bg-primary-dark lg:text-primary lg:hover:bg-primary lg:hover:text-white";
 
-export default function MenuEntete({ connecte }: { connecte: boolean }) {
+export default function MenuEntete({
+  connecte,
+  estAdminNational,
+}: {
+  connecte: boolean;
+  estAdminNational: boolean;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
 
@@ -60,7 +66,13 @@ export default function MenuEntete({ connecte }: { connecte: boolean }) {
           </Link>
         </li>
 
-        {/* Menu Admin : à ajouter plus tard, seulement pour le rôle admin */}
+        {estAdminNational && (
+          <li>
+            <Link href="/admin/inscriptions" className={lienClasse}>
+              Admin
+            </Link>
+          </li>
+        )}
 
         <li className="group relative">
           <button

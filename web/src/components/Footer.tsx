@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { creerClientServeur } from "@/lib/supabase/serveur";
+import { lireSession } from "@/lib/session";
 import { deconnecter } from "./actionsSession";
 
 const lienClasse = "text-white transition hover:text-accent";
 
 export default async function Footer() {
-  const supabase = await creerClientServeur();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const connecte = user !== null;
+  const { connecte } = await lireSession();
 
   return (
     <footer className="mt-10 bg-primary-dark text-center text-white">
