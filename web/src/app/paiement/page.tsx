@@ -89,7 +89,7 @@ export default async function PagePaiement() {
             {simulation && (
               <p className={ligne}>Paiement simulé : aucun argent n&apos;est prélevé.</p>
             )}
-                        {confirme ? (
+            {confirme ? (
               <p className={ligne}>Votre inscription est déjà confirmée.</p>
             ) : profilBloque ? (
               <p className={`${ligne} font-bold text-[red]`}>

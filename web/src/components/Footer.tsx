@@ -1,8 +1,16 @@
 import Link from "next/link";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { deconnecter } from "./actionsSession";
 
 const lienClasse = "text-white transition hover:text-accent";
 
-export default function Footer() {
+export default async function Footer() {
+  const supabase = await creerClientServeur();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const connecte = user !== null;
+
   return (
     <footer className="mt-10 bg-primary-dark text-center text-white">
       <div className="mx-auto flex max-w-[1200px] flex-col flex-wrap justify-between gap-5 px-5 py-[30px] lg:flex-row">
@@ -35,13 +43,29 @@ export default function Footer() {
         <div className="flex-[1_1_200px]">
           <h4 className="mb-2.5 font-bold">Mon espace</h4>
           <ul className="list-none">
-            {/* Version « non connecté » ; la version connectée viendra avec l'authentification */}
-            <li className="mb-2">
-              <Link href="/connexion" className={lienClasse}>Connexion</Link>
-            </li>
-            <li className="mb-2">
-              <Link href="/inscription" className={lienClasse}>Inscription</Link>
-            </li>
+            {connecte ? (
+              <>
+                <li className="mb-2">
+                  <Link href="/attente" className={lienClasse}>Mon statut</Link>
+                </li>
+                <li className="mb-2">
+                  <form action={deconnecter}>
+                    <button type="submit" className={`${lienClasse} cursor-pointer`}>
+                      Se déconnecter
+                    </button>
+                  </form>
+                </li>
+              </>
+            ) : (
+              <>
+                <li className="mb-2">
+                  <Link href="/connexion" className={lienClasse}>Connexion</Link>
+                </li>
+                <li className="mb-2">
+                  <Link href="/inscription" className={lienClasse}>Inscription</Link>
+                </li>
+              </>
+            )}
           </ul>
         </div>
 
