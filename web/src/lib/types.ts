@@ -346,6 +346,11 @@ isOneToOne: true
 "perimetre_admin_departement":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"petitions_publiques":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": boolean,"id": number,"nb_signatures": number,"publiee_le": string,"signee": boolean,"texte": string,"titre": string
+            }[]
+                           },
 "peut_gerer_profil":
 { Args: { "p_cible": string }; Returns: boolean
                            },
@@ -360,6 +365,9 @@ isOneToOne: true
                            },
 "recalculer_role":
 { Args: { "p_profil_id": string }; Returns: undefined
+                           },
+"signer_petition":
+{ Args: { "p_petition_id": number }; Returns: boolean
                            }
           }
           Enums: {
