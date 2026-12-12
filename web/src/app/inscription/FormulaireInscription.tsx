@@ -8,6 +8,7 @@ import { ETAT_INITIAL, PROFESSIONS } from "./constantes";
 
 type Departement = { id: number; nom: string };
 type Commune = { id: number; departement_id: number; nom: string };
+type Petition = { id: number; titre: string; texte: string };
 
 const champ = "w-full rounded-[5px] border border-[#ccc] p-2.5 text-base";
 
@@ -19,10 +20,12 @@ export default function FormulaireInscription({
   departements,
   communes,
   montantFcfa,
+  petition,
 }: {
   departements: Departement[];
   communes: Commune[];
   montantFcfa: number | null;
+  petition: Petition | null;
 }) {
   const [etat, action, enCours] = useActionState(inscrire, ETAT_INITIAL);
   const [departement, setDepartement] = useState("");
@@ -95,6 +98,20 @@ export default function FormulaireInscription({
 
         <ChampMotDePasse name="password" placeholder="Mot de passe" etiquette="Mot de passe" className={champ} />
         <ChampMotDePasse name="confirm" placeholder="Confirmer" etiquette="Confirmer le mot de passe" className={champ} />
+
+        {petition && (
+          <div className="grid gap-2 text-left">
+            <h3 className="font-bold">{petition.titre}</h3>
+            <div className="max-h-48 overflow-y-auto whitespace-pre-line rounded-[5px] border border-[#ccc] bg-[#fafafa] p-2.5 text-sm">
+              {petition.texte}
+            </div>
+            <input type="hidden" name="petition_id" value={petition.id} />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="petition_signee" required className="mt-1" />
+              <span>Je signe cette pétition.</span>
+            </label>
+          </div>
+        )}
 
         <button
           type="submit"

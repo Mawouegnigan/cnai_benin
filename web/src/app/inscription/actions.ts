@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { lirePetitionActive } from "@/lib/petition";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { PROFESSIONS, type EtatInscription } from "./constantes";
 
@@ -64,6 +65,24 @@ export async function inscrire(
     return refus("Les mots de passe ne correspondent pas.");
   }
 
+  const lecture = await lirePetitionActive();
+  if (!lecture.ok) {
+    return refus(
+      "L'inscription est momentanément indisponible. Veuillez réessayer dans quelques instants.",
+    );
+  }
+  const petition = lecture.petition;
+  if (petition) {
+    if (texte(formData, "petition_id") !== String(petition.id)) {
+      return refus(
+        "La pétition a été mise à jour. Veuillez recharger la page, relire la pétition puis la signer.",
+      );
+    }
+    if (formData.get("petition_signee") !== "on") {
+      return refus("Pour vous inscrire, vous devez signer la pétition.");
+    }
+  }
+
   const { error } = await supabase.auth.signUp({
     email,
     password: motDePasse,
@@ -77,6 +96,7 @@ export async function inscrire(
         etablissement,
         departement_id: departementId,
         commune_id: communeId,
+        ...(petition ? { petition_id: petition.id } : {}),
       },
     },
   });

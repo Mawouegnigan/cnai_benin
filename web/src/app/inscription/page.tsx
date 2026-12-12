@@ -1,5 +1,6 @@
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import { lirePetitionActive } from "@/lib/petition";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import FormulaireInscription from "./FormulaireInscription";
 
@@ -19,6 +20,9 @@ export default async function PageInscription() {
       ? valeurMontant
       : null;
 
+  const lecturePetition = await lirePetitionActive();
+  const petition = lecturePetition.ok ? lecturePetition.petition : null;
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -27,6 +31,7 @@ export default async function PageInscription() {
           departements={resDepartements.data ?? []}
           communes={resCommunes.data ?? []}
           montantFcfa={montantFcfa}
+          petition={petition}
         />
       </main>
       <Footer />
