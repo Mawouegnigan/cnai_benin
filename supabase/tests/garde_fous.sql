@@ -297,14 +297,16 @@ begin
     format($q$update public.profils set statut = 'suspendu' where id = %L$q$, c_e1),
     '42501', '5d un admin ne peut pas se suspendre lui-meme');
 
-  -- 5e. L'admin de departement valide un membre de son departement
+  -- 5e. L'admin de departement ne valide plus une inscription (migration 22)
   perform pg_temp.essayer(c_e2,
     format($q$update public.profils set statut = 'valide' where id = %L$q$, c_ea),
-    'aucune', '5e l''admin de departement valide un membre de son departement');
-  perform pg_temp.verifier((
-    select count(*) from public.journal_admin
-     where cible_profil_id = c_ea and action = 'validation' and acteur_id = c_e2) = 1,
-    '5f journal : validation par l''admin de departement');
+    '42501', '5e l''admin de departement ne peut pas valider un membre de son departement');
+  perform pg_temp.verifier(
+    (select statut from public.profils where id = c_ea) = 'en_attente'
+    and not exists (
+      select 1 from public.journal_admin
+       where cible_profil_id = c_ea and action = 'validation'),
+    '5f ea reste en attente, aucune validation dans le journal');
 
   -- 5g. Hors de son departement : refuse
   perform pg_temp.essayer(c_e2,

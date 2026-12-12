@@ -7,7 +7,8 @@ import type { EtatDecision } from "./constantes";
 
 const MESSAGE_GENERIQUE =
   "L'opération n'a pas pu être effectuée. Veuillez réessayer dans un instant.";
-const MESSAGE_DROITS = "Vous n'avez pas le droit de traiter cette inscription.";
+const MESSAGE_NATIONAL =
+  "Seul l'administrateur national peut valider ou rejeter une inscription.";
 const MESSAGE_DEJA_TRAITE =
   "Cette inscription a déjà été traitée, ou elle n'est pas dans votre périmètre.";
 const MESSAGE_INVALIDE = "Demande invalide. Veuillez recharger la page.";
@@ -30,7 +31,7 @@ function lireIdentifiant(formData: FormData): string | null {
 function messagePourValidation(erreur: ErreurBase): string {
   switch (erreur.code) {
     case "42501":
-      return MESSAGE_DROITS;
+      return MESSAGE_NATIONAL;
     case "23514":
       return "Validation impossible : aucun paiement d'inscription confirmé.";
     case "23505":
@@ -45,7 +46,7 @@ function messagePourValidation(erreur: ErreurBase): string {
 function messagePourRejet(erreur: ErreurBase): string {
   switch (erreur.code) {
     case "42501":
-      return MESSAGE_DROITS;
+      return MESSAGE_NATIONAL;
     case "23514":
       return "Rejet refusé : un motif est obligatoire.";
     default:

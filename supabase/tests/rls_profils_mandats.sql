@@ -206,7 +206,10 @@ begin
 
   select * into r from pg_temp.essai(ub, 'authenticated',
     format($q$update public.profils set statut = 'valide' where id = %L$q$, uc));
-  perform pg_temp.verifie('3f admin ATL valide un membre de son departement (etat=' || r.etat || ' n=' || r.n || ' ' || coalesce(r.msg, '') || ')',
+  perform pg_temp.verifie('3f admin ATL ne valide plus une inscription (etat=' || r.etat || ')', r.etat = '42501');
+  select * into r from pg_temp.essai(ua, 'authenticated',
+    format($q$update public.profils set statut = 'valide' where id = %L$q$, uc));
+  perform pg_temp.verifie('3f2 admin national valide un membre (etat=' || r.etat || ' n=' || r.n || ' ' || coalesce(r.msg, '') || ')',
     r.etat = 'OK' and r.n = 1);
   perform pg_temp.verifie('3g membre valide avec matricule',
     coalesce((select statut = 'valide' and matricule is not null from public.profils where id = uc), false));

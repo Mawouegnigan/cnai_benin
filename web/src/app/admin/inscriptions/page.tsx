@@ -46,12 +46,12 @@ export default async function PageInscriptions({
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  const estAdmin =
-    moi?.role === "admin_national" || moi?.role === "admin_departement";
+  const estNational = moi?.role === "admin_national";
+  const estAdminDepartement = moi?.role === "admin_departement";
 
-  // La RLS limite deja la liste : tous les profils pour l'admin national,
-  // ceux de son departement pour l'admin de departement.
-  const [listeRes, departementsRes] = estAdmin
+  // Seul l'admin national decide : la page ne charge rien pour les autres.
+  // La base refuse de toute facon la decision a un autre role (erreur 42501).
+  const [listeRes, departementsRes] = estNational
     ? await Promise.all([
         supabase
           .from("profils")
@@ -67,7 +67,7 @@ export default async function PageInscriptions({
   const lecturePossible =
     !erreurMoi &&
     moi !== null &&
-    (!estAdmin ||
+    (!estNational ||
       (listeRes !== null &&
         departementsRes !== null &&
         !listeRes.error &&
@@ -104,9 +104,11 @@ export default async function PageInscriptions({
           <p className={`${ligne} font-bold text-[red]`}>
             Impossible d&apos;afficher la page pour le moment. Veuillez réessayer plus tard.
           </p>
-        ) : !estAdmin ? (
+        ) : !estNational ? (
           <p className={`${ligne} font-bold text-[red]`}>
-            Accès réservé aux administrateurs.
+            {estAdminDepartement
+              ? "Accès réservé à l'administrateur national."
+              : "Accès réservé aux administrateurs."}
           </p>
         ) : inscrits.length === 0 ? (
           <p className={`${ligne} text-center font-bold`}>Aucun membre en attente.</p>

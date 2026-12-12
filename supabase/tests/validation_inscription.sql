@@ -192,15 +192,18 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 4 et 5. Admin de departement : hors perimetre sans effet, dans son perimetre accepte
+-- 4 et 5. Admin de departement : ne decide jamais d'une inscription (migration 22)
+--         L'admin national valide ensuite m5 comme avant
 -- ---------------------------------------------------------------------------
 do $$
 declare
+  c_n1 constant uuid := '00000000-0000-0000-0000-000000000301';
   c_d1 constant uuid := '00000000-0000-0000-0000-000000000302';
+  c_m3 constant uuid := '00000000-0000-0000-0000-000000000313';
   c_m4 constant uuid := '00000000-0000-0000-0000-000000000314';
   c_m5 constant uuid := '00000000-0000-0000-0000-000000000315';
 begin
-  -- La RLS masque le profil ZOU : aucune ligne touchee, aucune erreur
+  -- La RLS masque le profil ZOU : aucune ligne touchee, la garde ne se declenche pas
   perform pg_temp.essayer(c_d1,
     format($q$update public.profils set statut = 'valide' where id = %L$q$, c_m4),
     'aucune', '4a l''admin ATL ne voit pas le membre ZOU');
@@ -209,12 +212,31 @@ begin
     and not exists (select 1 from public.adhesions where profil_id = c_m4),
     '4b le membre ZOU reste en attente, sans adhesion');
 
+  -- Dans son perimetre, l'admin de departement est refuse (m5 a pourtant paye)
   perform pg_temp.essayer(c_d1,
     format($q$update public.profils set statut = 'valide' where id = %L$q$, c_m5),
-    'aucune', '5a l''admin ATL valide un membre de son departement ayant paye');
+    '42501', '5a l''admin ATL ne peut pas valider un membre de son departement');
   perform pg_temp.verifier(
-    (select count(*) from public.adhesions where profil_id = c_m5 and type = 'inscription') = 1,
-    '5b adhesion creee pour m5');
+    (select statut = 'en_attente' and matricule is null from public.profils where id = c_m5)
+    and not exists (select 1 from public.adhesions where profil_id = c_m5),
+    '5b m5 reste en attente, sans matricule ni adhesion');
+
+  -- Le rejet avec motif est refuse de la meme facon
+  perform pg_temp.essayer(c_d1,
+    format($q$update public.profils set statut = 'rejete', motif_rejet = 'Refus de test' where id = %L$q$, c_m3),
+    '42501', '5c l''admin ATL ne peut pas rejeter un membre de son departement');
+  perform pg_temp.verifier(
+    (select statut = 'en_attente' and motif_rejet is null from public.profils where id = c_m3),
+    '5d m3 reste en attente, sans motif de rejet');
+
+  -- L'admin national valide m5 : adhesion creee, valide_par = n1
+  perform pg_temp.essayer(c_n1,
+    format($q$update public.profils set statut = 'valide' where id = %L$q$, c_m5),
+    'aucune', '5e l''admin national valide m5');
+  perform pg_temp.verifier(
+    (select count(*) from public.adhesions where profil_id = c_m5 and type = 'inscription') = 1
+    and (select valide_par from public.profils where id = c_m5) = c_n1,
+    '5f adhesion creee pour m5, valide_par = admin national');
 end;
 $$;
 
