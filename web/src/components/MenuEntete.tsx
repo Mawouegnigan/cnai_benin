@@ -91,6 +91,11 @@ export default function MenuEntete({
             {connecte ? (
               <>
                 <li>
+                  <Link href="/espace" className={sousLienClasse}>
+                    Mon espace
+                  </Link>
+                </li>
+                <li>
                   <Link href="/attente" className={sousLienClasse}>
                     Mon statut
                   </Link>

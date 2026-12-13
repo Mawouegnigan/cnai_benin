@@ -42,6 +42,9 @@ export default async function Footer() {
             {connecte ? (
               <>
                 <li className="mb-2">
+                  <Link href="/espace" className={lienClasse}>Mon espace</Link>
+                </li>
+                <li className="mb-2">
                   <Link href="/attente" className={lienClasse}>Mon statut</Link>
                 </li>
                 <li className="mb-2">
