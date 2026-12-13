@@ -57,7 +57,10 @@ export default async function PageAttente() {
             )}
             {profil.statut === "valide" && (
               <p className={ligne}>
-                Votre adhésion est validée. Votre carte est en cours de génération, revenez dans un instant.
+                Votre adhésion est validée.{" "}
+                <Link href="/espace" className="font-semibold text-primary underline">
+                  Accéder à mon espace
+                </Link>
               </p>
             )}
           </>
