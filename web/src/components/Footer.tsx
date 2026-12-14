@@ -28,10 +28,10 @@ export default async function Footer() {
               <Link href="/actualites#realisations" className={lienClasse}>Réalisations</Link>
             </li>
             <li className="mb-2">
-              <Link href="/petition" className={lienClasse}>Pétition</Link>
+              <Link href="/apropos" className={lienClasse}>À propos</Link>
             </li>
             <li className="mb-2">
-              <Link href="/apropos" className={lienClasse}>À propos</Link>
+              <Link href="/textes" className={lienClasse}>Textes</Link>
             </li>
           </ul>
         </div>

@@ -56,13 +56,13 @@ export default function MenuEntete({
           </Link>
         </li>
         <li>
-          <Link href="/petition" className={lienClasse}>
-            Pétition
+          <Link href="/apropos" className={lienClasse}>
+            À propos
           </Link>
         </li>
         <li>
-          <Link href="/apropos" className={lienClasse}>
-            À propos
+          <Link href="/textes" className={lienClasse}>
+            Textes
           </Link>
         </li>
 
