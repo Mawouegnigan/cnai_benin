@@ -1,7 +1,7 @@
 -- Test de la migration 23 : fonctions de la petition
 -- Execution : Get-Content supabase\tests\petition_fonctions.sql -Raw | docker exec -i supabase_db_cnai_benin psql -U postgres -v ON_ERROR_STOP=1
 -- Tout est annule en fin de test (ROLLBACK).
--- Les tests 1 a 11 ne dependent que de la migration 23 ; le test 12 (profil
+-- Les tests 1 a 9 ne dependent que des migrations 23 et 24 ; le test 10 (profil
 -- rejete) est place en dernier car il manipule le statut d'un profil.
 begin;
 
@@ -247,37 +247,10 @@ begin
   raise notice 'OK 8 un utilisateur sans profil ne signe pas';
 end $$;
 
--- 9. Inscription avec petition_id : profil et signature dans la meme transaction
+-- 9. Inscription (migration 24) : profil cree, aucune signature de petition
 do $$
-declare v_a smallint; v_dep smallint; v_com smallint; v_profil integer; v_sig integer; v_total integer;
+declare v_dep smallint; v_com smallint; v_profil integer; v_sig integer;
 begin
-  select a into v_a from ctx;
-  select c.departement_id, c.id into v_dep, v_com
-  from public.communes c join public.departements d on d.id = c.departement_id
-  where d.code = 'ATL' order by c.id limit 1;
-
-  insert into auth.users (id, email, raw_user_meta_data) values (
-    '00000000-0000-0000-0000-0000000000b5', 'pfonc5@test.local',
-    jsonb_build_object('inscription', true, 'nom', 'Test', 'prenom', 'Cinq',
-      'telephone', '0198000005', 'profession', 'Test', 'etablissement', 'Test',
-      'departement_id', v_dep, 'commune_id', v_com, 'petition_id', v_a));
-
-  select count(*) into v_profil from public.profils
-  where id = '00000000-0000-0000-0000-0000000000b5';
-  select count(*) into v_sig from public.petition_signatures
-  where petition_id = v_a and profil_id = '00000000-0000-0000-0000-0000000000b5';
-  select count(*) into v_total from public.petition_signatures where petition_id = v_a;
-  if v_profil <> 1 or v_sig <> 1 or v_total <> 3 then
-    raise exception 'ECHEC 9 : profil=% signature=% total=%', v_profil, v_sig, v_total;
-  end if;
-  raise notice 'OK 9 inscription avec petition_id : profil et signature crees ensemble';
-end $$;
-
--- 10. Inscription sans petition_id : profil cree, aucune signature
-do $$
-declare v_a smallint; v_dep smallint; v_com smallint; v_profil integer; v_sig integer;
-begin
-  select a into v_a from ctx;
   select c.departement_id, c.id into v_dep, v_com
   from public.communes c join public.departements d on d.id = c.departement_id
   where d.code = 'ATL' order by c.id limit 1;
@@ -286,51 +259,20 @@ begin
     '00000000-0000-0000-0000-0000000000b6', 'pfonc6@test.local',
     jsonb_build_object('inscription', true, 'nom', 'Test', 'prenom', 'Six',
       'telephone', '0198000006', 'profession', 'Test', 'etablissement', 'Test',
-      'departement_id', v_dep, 'commune_id', v_com));
+      'departement_id', v_dep, 'commune_id', v_com,
+      'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'));
 
   select count(*) into v_profil from public.profils
   where id = '00000000-0000-0000-0000-0000000000b6';
   select count(*) into v_sig from public.petition_signatures
   where profil_id = '00000000-0000-0000-0000-0000000000b6';
   if v_profil <> 1 or v_sig <> 0 then
-    raise exception 'ECHEC 10 : profil=% signatures=%', v_profil, v_sig;
+    raise exception 'ECHEC 9 : profil=% signatures=%', v_profil, v_sig;
   end if;
-  raise notice 'OK 10 inscription sans petition_id : profil cree, aucune signature';
+  raise notice 'OK 9 inscription : profil cree, aucune signature de petition';
 end $$;
 
--- 11. Inscription avec une petition inactive : tout le compte est refuse
-do $$
-declare v_c smallint; v_dep smallint; v_com smallint;
-  v_cree boolean := false; v_refuse boolean := false; v_users integer; v_profils integer;
-begin
-  select c into v_c from ctx;
-  select c.departement_id, c.id into v_dep, v_com
-  from public.communes c join public.departements d on d.id = c.departement_id
-  where d.code = 'ATL' order by c.id limit 1;
-
-  begin
-    insert into auth.users (id, email, raw_user_meta_data) values (
-      '00000000-0000-0000-0000-0000000000b7', 'pfonc7@test.local',
-      jsonb_build_object('inscription', true, 'nom', 'Test', 'prenom', 'Sept',
-        'telephone', '0198000007', 'profession', 'Test', 'etablissement', 'Test',
-        'departement_id', v_dep, 'commune_id', v_com, 'petition_id', v_c));
-    v_cree := true;
-  exception when sqlstate 'P0001' then
-    v_refuse := true;
-  end;
-
-  select count(*) into v_users from auth.users
-  where id = '00000000-0000-0000-0000-0000000000b7';
-  select count(*) into v_profils from public.profils
-  where id = '00000000-0000-0000-0000-0000000000b7';
-  if v_cree or not v_refuse or v_users <> 0 or v_profils <> 0 then
-    raise exception 'ECHEC 11 : compte cree malgre petition inactive (cree=%, refuse=%, users=%, profils=%)',
-      v_cree, v_refuse, v_users, v_profils;
-  end if;
-  raise notice 'OK 11 inscription avec petition inactive : compte, profil et signature refuses';
-end $$;
-
--- 12. Un profil rejete ne signe pas
+-- 10. Un profil rejete ne signe pas
 do $$
 declare v_a smallint; v_dep smallint; v_com smallint;
   v_refuse boolean := false; v_signe boolean := false; v_n integer;
@@ -362,9 +304,9 @@ begin
   select count(*) into v_n from public.petition_signatures
   where profil_id = '00000000-0000-0000-0000-0000000000b8';
   if v_signe or not v_refuse or v_n <> 0 then
-    raise exception 'ECHEC 12 : profil rejete (refuse=%, signatures=%)', v_refuse, v_n;
+    raise exception 'ECHEC 10 : profil rejete (refuse=%, signatures=%)', v_refuse, v_n;
   end if;
-  raise notice 'OK 12 un profil rejete ne signe pas';
+  raise notice 'OK 10 un profil rejete ne signe pas';
 end $$;
 
 rollback;

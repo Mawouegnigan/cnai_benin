@@ -44,7 +44,8 @@ begin
     (u1, 'authenticated', 'authenticated', 'insc1@test.local',
      jsonb_build_object('inscription', 'true', 'nom', 'Test', 'prenom', 'Un',
        'telephone', '0100000011', 'profession', 'AME Primaire',
-       'etablissement', 'EPP Test', 'departement_id', d_atl, 'commune_id', c_atl));
+       'etablissement', 'EPP Test', 'departement_id', d_atl, 'commune_id', c_atl,
+       'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'));
   -- (fin de l'insertion)
 
   perform pg_temp.verifie('1a profil cree avec les champs d''identite',
@@ -66,7 +67,8 @@ begin
        'telephone', '0100000012', 'profession', 'AME Primaire',
        'etablissement', 'EPP Test', 'departement_id', d_atl, 'commune_id', c_atl,
        'statut', 'valide', 'role', 'admin_national',
-       'matricule', 'CNAI-ATL-9999', 'perimetre_departement_id', d_atl));
+       'matricule', 'CNAI-ATL-9999', 'perimetre_departement_id', d_atl,
+       'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'));
   perform pg_temp.verifie('1d statut, role, matricule et perimetre des metadonnees ignores',
     coalesce((select statut = 'en_attente' and role = 'membre' and matricule is null
       and perimetre_departement_id is null
@@ -91,7 +93,8 @@ begin
       (%L, 'authenticated', 'authenticated', 'insc4@test.local',
        jsonb_build_object('inscription', 'true', 'nom', 'Test', 'prenom', 'Quatre',
          'telephone', '12', 'profession', 'AME Primaire', 'etablissement', 'EPP',
-         'departement_id', %s, 'commune_id', %s))$q$, u4, d_atl, c_atl),
+         'departement_id', %s, 'commune_id', %s,
+         'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'))$q$, u4, d_atl, c_atl),
     '23514');
   perform pg_temp.verifie('2b aucun compte laisse apres un refus',
     not exists (select 1 from auth.users where id = u4));
@@ -101,7 +104,8 @@ begin
       (%L, 'authenticated', 'authenticated', 'insc5@test.local',
        jsonb_build_object('inscription', 'true', 'nom', 'Test', 'prenom', 'Cinq',
          'telephone', '0100000013', 'profession', 'AME Primaire', 'etablissement', 'EPP',
-         'departement_id', %s, 'commune_id', %s))$q$, u5, d_atl, c_zou),
+         'departement_id', %s, 'commune_id', %s,
+         'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'))$q$, u5, d_atl, c_zou),
     '23503');
 
   perform pg_temp.exige_erreur('2d telephone deja utilise refuse',
@@ -109,7 +113,8 @@ begin
       (%L, 'authenticated', 'authenticated', 'insc6@test.local',
        jsonb_build_object('inscription', 'true', 'nom', 'Test', 'prenom', 'Six',
          'telephone', '0100000011', 'profession', 'AME Primaire', 'etablissement', 'EPP',
-         'departement_id', %s, 'commune_id', %s))$q$, u6, d_atl, c_atl),
+         'departement_id', %s, 'commune_id', %s,
+         'statuts_version', '2025-05-24', 'reglement_version', '2025-05-24'))$q$, u6, d_atl, c_atl),
     '23505');
 end $$;
 

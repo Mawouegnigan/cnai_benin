@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "actualites": {
+            "acceptations_documents": {
+                  Row: {
+                    "accepte_le": string,"document": string,"id": string,"profil_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepte_le"?: string,"document": string,"id"?: string,"profil_id": string,"version": string
+                  }
+                  Update: {
+                    "accepte_le"?: string,"document"?: string,"id"?: string,"profil_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "acceptations_documents_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "acceptations_documents_version_fk"
+      columns: ["document","version"]
+isOneToOne: false
+      referencedRelation: "documents_versions"
+      referencedColumns: ["document","version"]
+    }
+                  ]
+                },"actualites": {
                   Row: {
                     "auteur_id": string | null,"contenu": string | null,"created_at": string,"fichier_path": string | null,"id": string,"publiee": boolean,"publiee_le": string | null,"rubrique": Database["public"]['Enums']["rubrique_contenu"],"titre": string,"type_media": Database["public"]['Enums']["type_media"],"updated_at": string,"video_url": string | null
                   }
@@ -117,6 +143,20 @@ isOneToOne: false
                   }
                   Update: {
                     "code"?: string,"created_at"?: string,"id"?: never,"nom"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"documents_versions": {
+                  Row: {
+                    "courante": boolean,"cree_le": string,"document": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "courante"?: boolean,"cree_le"?: string,"document": string,"version": string
+                  }
+                  Update: {
+                    "courante"?: boolean,"cree_le"?: string,"document"?: string,"version"?: string
                   }
                   Relationships: [
                     
