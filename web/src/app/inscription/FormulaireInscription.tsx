@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import ChampMotDePasse from "@/components/ChampMotDePasse";
-import { useActionState, useState } from "react";
+import TexteDefilant from "@/components/TexteDefilant";
+import { reglement } from "@/contenu/textes/reglement";
+import { statuts } from "@/contenu/textes/statuts";
+import { useActionState, useCallback, useState } from "react";
 import { inscrire } from "./actions";
 import { ETAT_INITIAL, PROFESSIONS } from "./constantes";
 
 type Departement = { id: number; nom: string };
 type Commune = { id: number; departement_id: number; nom: string };
-type Petition = { id: number; titre: string; texte: string };
 
 const champ = "w-full rounded-[5px] border border-[#ccc] p-2.5 text-base";
 
@@ -20,15 +22,19 @@ export default function FormulaireInscription({
   departements,
   communes,
   montantFcfa,
-  petition,
 }: {
   departements: Departement[];
   communes: Commune[];
   montantFcfa: number | null;
-  petition: Petition | null;
 }) {
   const [etat, action, enCours] = useActionState(inscrire, ETAT_INITIAL);
   const [departement, setDepartement] = useState("");
+  const [statutsLus, setStatutsLus] = useState(false);
+  const [reglementLu, setReglementLu] = useState(false);
+  const [statutsAcceptes, setStatutsAcceptes] = useState(false);
+  const [reglementAccepte, setReglementAccepte] = useState(false);
+  const lireStatuts = useCallback(() => setStatutsLus(true), []);
+  const lireReglement = useCallback(() => setReglementLu(true), []);
   const v = etat.valeurs;
   const communesDuDepartement = communes.filter(
     (c) => String(c.departement_id) === departement,
@@ -99,23 +105,43 @@ export default function FormulaireInscription({
         <ChampMotDePasse name="password" placeholder="Mot de passe" etiquette="Mot de passe" className={champ} />
         <ChampMotDePasse name="confirm" placeholder="Confirmer" etiquette="Confirmer le mot de passe" className={champ} />
 
-        {petition && (
-          <div className="grid gap-2 text-left">
-            <h3 className="font-bold">{petition.titre}</h3>
-            <div className="max-h-48 overflow-y-auto whitespace-pre-line rounded-[5px] border border-[#ccc] bg-[#fafafa] p-2.5 text-sm">
-              {petition.texte}
-            </div>
-            <input type="hidden" name="petition_id" value={petition.id} />
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" name="petition_signee" required className="mt-1" />
-              <span>Je signe cette pétition.</span>
-            </label>
-          </div>
-        )}
+        <div className="grid gap-2 text-left">
+          <h3 className="font-bold">{statuts.titre}</h3>
+          <TexteDefilant texte={statuts} quandLu={lireStatuts} />
+          <input type="hidden" name="statuts_version" value={statuts.version} />
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="acceptation_statuts"
+              checked={statutsAcceptes}
+              onChange={(e) => setStatutsAcceptes(e.target.checked)}
+              disabled={!statutsLus}
+              className="mt-1 disabled:cursor-not-allowed"
+            />
+            <span>J&apos;ai lu et j&apos;accepte les statuts.</span>
+          </label>
+        </div>
+
+        <div className="grid gap-2 text-left">
+          <h3 className="font-bold">{reglement.titre}</h3>
+          <TexteDefilant texte={reglement} quandLu={lireReglement} />
+          <input type="hidden" name="reglement_version" value={reglement.version} />
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="acceptation_reglement"
+              checked={reglementAccepte}
+              onChange={(e) => setReglementAccepte(e.target.checked)}
+              disabled={!reglementLu}
+              className="mt-1 disabled:cursor-not-allowed"
+            />
+            <span>J&apos;ai lu et j&apos;accepte le règlement intérieur.</span>
+          </label>
+        </div>
 
         <button
           type="submit"
-          disabled={enCours}
+          disabled={enCours || !statutsAcceptes || !reglementAccepte}
           className="cursor-pointer rounded-[5px] bg-[#FF8C00] px-5 py-3 text-base text-white transition hover:opacity-80 disabled:opacity-60"
         >
           {enCours ? "Inscription..." : "S'inscrire"}

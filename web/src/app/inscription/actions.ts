@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { lirePetitionActive } from "@/lib/petition";
+import { reglement } from "@/contenu/textes/reglement";
+import { statuts } from "@/contenu/textes/statuts";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { PROFESSIONS, type EtatInscription } from "./constantes";
 
@@ -65,22 +66,18 @@ export async function inscrire(
     return refus("Les mots de passe ne correspondent pas.");
   }
 
-  const lecture = await lirePetitionActive();
-  if (!lecture.ok) {
+  if (formData.get("acceptation_statuts") !== "on" || formData.get("acceptation_reglement") !== "on") {
     return refus(
-      "L'inscription est momentanément indisponible. Veuillez réessayer dans quelques instants.",
+      "Pour vous inscrire, vous devez lire puis accepter les statuts et le règlement intérieur.",
     );
   }
-  const petition = lecture.petition;
-  if (petition) {
-    if (texte(formData, "petition_id") !== String(petition.id)) {
-      return refus(
-        "La pétition a été mise à jour. Veuillez recharger la page, relire la pétition puis la signer.",
-      );
-    }
-    if (formData.get("petition_signee") !== "on") {
-      return refus("Pour vous inscrire, vous devez signer la pétition.");
-    }
+  if (
+    texte(formData, "statuts_version") !== statuts.version ||
+    texte(formData, "reglement_version") !== reglement.version
+  ) {
+    return refus(
+      "Les textes ont été mis à jour. Veuillez recharger la page, les relire puis les accepter.",
+    );
   }
 
   const { error } = await supabase.auth.signUp({
@@ -96,7 +93,8 @@ export async function inscrire(
         etablissement,
         departement_id: departementId,
         commune_id: communeId,
-        ...(petition ? { petition_id: petition.id } : {}),
+        statuts_version: statuts.version,
+        reglement_version: reglement.version,
       },
     },
   });
