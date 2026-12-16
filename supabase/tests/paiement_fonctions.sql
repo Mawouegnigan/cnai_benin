@@ -108,10 +108,10 @@ begin
   -- ===== 2 : CREATION =====
   r1 := pg_temp.creer(u1);
   perform pg_temp.verifie('2a creation : une reference SIM- est renvoyee', r1 like 'SIM-%');
-  perform pg_temp.verifie('2b le paiement est en attente, inscription, 2000, bon membre, simulation',
+  perform pg_temp.verifie('2b le paiement est en attente, inscription, 2500, nb_mois 1, bon membre, simulation',
     (select count(*) from public.paiements
       where reference_fedapay = r1 and profil_id = u1 and statut = 'en_attente'
-        and type = 'inscription' and montant_fcfa = 2000 and mode_simulation) = 1);
+        and type = 'inscription' and montant_fcfa = 2500 and nb_mois = 1 and mode_simulation) = 1);
 
   -- ===== 3 : IDEMPOTENCE =====
   r2 := pg_temp.creer(u1);
@@ -130,7 +130,7 @@ begin
   perform pg_temp.verifie('5b reference nulle : P0002',
     pg_temp.confirmer(null, 2000, 'XOF') = 'ERR:P0002');
   perform pg_temp.verifie('5c montant faux : 23514', pg_temp.confirmer(r1, 1500, 'XOF') = 'ERR:23514');
-  perform pg_temp.verifie('5d devise fausse : 23514', pg_temp.confirmer(r1, 2000, 'EUR') = 'ERR:23514');
+  perform pg_temp.verifie('5d devise fausse : 23514', pg_temp.confirmer(r1, 2500, 'EUR') = 'ERR:23514');
   perform pg_temp.verifie('5e le paiement reste en attente, sans quittance',
     (select statut from public.paiements where reference_fedapay = r1) = 'en_attente'
     and not exists (
@@ -153,13 +153,13 @@ begin
     (select count(*) from public.journal_admin
       where action = 'paiement_expire' and acteur_id is null and cible_profil_id = u1
         and details ->> 'reference' = r1
-        and (details ->> 'montant_fcfa')::integer = 2000
+        and (details ->> 'montant_fcfa')::integer = 2500
         and details ->> 'paiement_id' =
           (select id::text from public.paiements where reference_fedapay = r1)) = 1);
 
   -- ===== 7 : CONFIRMATION NORMALE =====
   perform pg_temp.verifie('7a confirmation : retour confirme',
-    pg_temp.confirmer(r3, 2000, 'XOF') = 'confirme');
+    pg_temp.confirmer(r3, 2500, 'XOF') = 'confirme');
   perform pg_temp.verifie('7b statut confirme et date de confirmation posee',
     (select statut = 'confirme' and confirme_le is not null
        from public.paiements where reference_fedapay = r3));
@@ -172,11 +172,11 @@ begin
     (select count(*) from public.journal_admin
       where action = 'paiement_confirme' and acteur_id is null and cible_profil_id = u1
         and details ->> 'reference' = r3
-        and (details ->> 'montant_fcfa')::integer = 2000) = 1);
+        and (details ->> 'montant_fcfa')::integer = 2500) = 1);
 
   -- ===== 8 : REJEU =====
   perform pg_temp.verifie('8a rejeu : retour deja_confirme',
-    pg_temp.confirmer(r3, 2000, 'XOF') = 'deja_confirme');
+    pg_temp.confirmer(r3, 2500, 'XOF') = 'deja_confirme');
   perform pg_temp.verifie('8b rejeu : toujours une seule quittance',
     (select count(*) from public.quittances q
        join public.paiements p on p.id = q.paiement_id
@@ -195,7 +195,7 @@ begin
 
   -- ===== 10 : CONFIRMATION TARDIVE (paiement expire r1) =====
   perform pg_temp.verifie('10a confirmation d''un paiement echoue : confirmation_tardive',
-    pg_temp.confirmer(r1, 2000, 'XOF') = 'confirmation_tardive');
+    pg_temp.confirmer(r1, 2500, 'XOF') = 'confirmation_tardive');
   perform pg_temp.verifie('10b le paiement reste echoue, sans quittance',
     (select statut from public.paiements where reference_fedapay = r1) = 'echoue'
     and not exists (
@@ -207,7 +207,7 @@ begin
       where action = 'paiement_confirmation_tardive' and acteur_id is null
         and cible_profil_id = u1 and details ->> 'reference' = r1) = 1);
   perform pg_temp.verifie('10d rejeu : meme retour, toujours une seule ligne de journal',
-    pg_temp.confirmer(r1, 2000, 'XOF') = 'confirmation_tardive'
+    pg_temp.confirmer(r1, 2500, 'XOF') = 'confirmation_tardive'
     and (select count(*) from public.journal_admin
           where action = 'paiement_confirmation_tardive'
             and details ->> 'reference' = r1) = 1);
