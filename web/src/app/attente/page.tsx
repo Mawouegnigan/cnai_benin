@@ -63,6 +63,15 @@ export default async function PageAttente() {
                 </Link>
               </p>
             )}
+            {profil.statut === "suspendu" && (
+              <p className={ligne}>
+                Votre adhésion est suspendue. Une fois vos cotisations régularisées, un
+                administrateur pourra la réactiver.{" "}
+                <Link href="/espace/cotisation" className="font-semibold text-primary underline">
+                  Régler mes cotisations
+                </Link>
+              </p>
+            )}
           </>
         )}
         <div className="mt-5 text-center">

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import BoutonRenouvellement from "./BoutonRenouvellement";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon espace - CNAI-Bénin" };
@@ -24,6 +25,13 @@ function formaterDate(date: string): string {
 // donne ce format) : date_fin est une date sans heure, comparee en texte.
 function aujourdhui(): string {
   return new Date().toLocaleDateString("sv-SE", { timeZone: FUSEAU });
+}
+
+// Premier jour ou le renouvellement est ouvert : date_fin moins le delai.
+function ouvertureRenouvellement(dateFin: string, delai: number): string {
+  const d = new Date(`${dateFin}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - delai);
+  return d.toISOString().slice(0, 10);
 }
 
 function Cadre({ children }: { children: ReactNode }) {
@@ -81,7 +89,7 @@ export default async function PageEspace() {
   // Seul un membre valide a un espace : les autres voient la page de statut.
   if (profil.statut !== "valide") redirect("/attente");
 
-  const [departementRes, communeRes, adhesionRes] = await Promise.all([
+  const [departementRes, communeRes, adhesionRes, situationRes, delaiRes] = await Promise.all([
     supabase.from("departements").select("nom").eq("id", profil.departement_id).maybeSingle(),
     supabase.from("communes").select("nom").eq("id", profil.commune_id).maybeSingle(),
     supabase
@@ -90,6 +98,12 @@ export default async function PageEspace() {
       .eq("profil_id", user.id)
       .order("date_fin", { ascending: false })
       .limit(1)
+      .maybeSingle(),
+    supabase.rpc("ma_situation_cotisation"),
+    supabase
+      .from("parametres")
+      .select("valeur")
+      .eq("cle", "delai_renouvellement_jours")
       .maybeSingle(),
   ]);
 
@@ -105,6 +119,19 @@ export default async function PageEspace() {
 
   const adhesion = adhesionRes.data;
   const echue = adhesion !== null && adhesion.date_fin < aujourdhui();
+
+  // Renouvellement : la base reste l'autorite (renouveler_adhesion) ; ici on
+  // decide seulement quoi afficher. Si une lecture echoue, rien n'est propose.
+  const delai = typeof delaiRes.data?.valeur === "number" ? delaiRes.data.valeur : null;
+  const situation = situationRes.data?.[0];
+  let renouvellement: "aucun" | "pas_ouvert" | "impayes" | "possible" = "aucun";
+  let ouverture: string | null = null;
+  if (adhesion && delai !== null && !delaiRes.error && !situationRes.error && situation) {
+    ouverture = ouvertureRenouvellement(adhesion.date_fin, delai);
+    if (aujourdhui() < ouverture) renouvellement = "pas_ouvert";
+    else if (situation.mois_impayes !== 0) renouvellement = "impayes";
+    else renouvellement = "possible";
+  }
 
   return (
     <Cadre>
@@ -164,6 +191,21 @@ export default async function PageEspace() {
       ) : (
         <p className={ligne}>Aucune adhésion enregistrée.</p>
       )}
+
+      {renouvellement === "pas_ouvert" && ouverture && (
+        <p className={ligne}>
+          Le renouvellement de votre carte ouvrira le {formaterDate(ouverture)}.
+        </p>
+      )}
+      {renouvellement === "impayes" && (
+        <p className={ligne}>
+          Pour renouveler votre carte, réglez d&apos;abord vos cotisations impayées.{" "}
+          <Link href="/espace/cotisation" className="font-semibold text-primary underline">
+            Régler mes cotisations
+          </Link>
+        </p>
+      )}
+      {renouvellement === "possible" && <BoutonRenouvellement />}
 
       <p className="mt-6 text-sm text-gray-600">
         Votre carte d&apos;adhérent, avec votre photo, sera disponible prochainement.
