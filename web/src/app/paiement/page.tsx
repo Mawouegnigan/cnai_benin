@@ -27,7 +27,7 @@ export default async function PagePaiement() {
     supabase
       .from("parametres")
       .select("cle, valeur")
-      .in("cle", ["montant_inscription_fcfa", "paiement_mode_simulation"]),
+      .in("cle", ["montant_inscription_fcfa", "cotisation_mensuelle_fcfa", "paiement_mode_simulation"]),
     supabase
       .from("paiements")
       .select("statut")
@@ -40,11 +40,13 @@ export default async function PagePaiement() {
   const profil = profilRes.data;
   const valeurDe = (cle: string) =>
     parametresRes.data?.find((p) => p.cle === cle)?.valeur;
-  const montantBrut = valeurDe("montant_inscription_fcfa");
+  const adhesionBrut = valeurDe("montant_inscription_fcfa");
+  const cotisationBrut = valeurDe("cotisation_mensuelle_fcfa");
   const modeBrut = valeurDe("paiement_mode_simulation");
   const montant =
-    typeof montantBrut === "number" && Number.isInteger(montantBrut) && montantBrut > 0
-      ? montantBrut
+    typeof adhesionBrut === "number" && Number.isInteger(adhesionBrut) && adhesionBrut > 0 &&
+    typeof cotisationBrut === "number" && Number.isInteger(cotisationBrut) && cotisationBrut > 0
+      ? adhesionBrut + cotisationBrut
       : null;
   const simulation = typeof modeBrut === "boolean" ? modeBrut : null;
   const montantTexte = montant === null ? "" : formaterMontant(montant);
@@ -84,7 +86,7 @@ export default async function PagePaiement() {
               <strong>Membre :</strong> {profil.nom} {profil.prenom}
             </p>
             <p className={ligne}>
-              <strong>Montant :</strong> {montantTexte} FCFA
+                            <strong>Montant :</strong> {montantTexte} FCFA (adhésion + cotisation du premier mois)
             </p>
             {simulation && (
               <p className={ligne}>Paiement simulé : aucun argent n&apos;est prélevé.</p>

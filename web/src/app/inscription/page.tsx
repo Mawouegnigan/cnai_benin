@@ -7,17 +7,17 @@ export const metadata = { title: "Inscription - CNAI-Bénin" };
 
 export default async function PageInscription() {
   const supabase = await creerClientServeur();
-  const [resDepartements, resCommunes, resMontant] = await Promise.all([
+    const [resDepartements, resCommunes, resMontant, resCotisation] = await Promise.all([
     supabase.from("departements").select("id, nom").order("nom", { ascending: true }),
     supabase.from("communes").select("id, departement_id, nom").order("nom", { ascending: true }),
     supabase.from("parametres").select("valeur").eq("cle", "montant_inscription_fcfa").maybeSingle(),
+    supabase.from("parametres").select("valeur").eq("cle", "cotisation_mensuelle_fcfa").maybeSingle(),
   ]);
 
-  const valeurMontant = resMontant.data?.valeur;
-  const montantFcfa =
-    typeof valeurMontant === "number" && Number.isInteger(valeurMontant) && valeurMontant > 0
-      ? valeurMontant
-      : null;
+    const lireMontant = (v: unknown) =>
+    typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null;
+    const adhesionFcfa = lireMontant(resMontant.data?.valeur);
+    const cotisationFcfa = lireMontant(resCotisation.data?.valeur);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -26,7 +26,8 @@ export default async function PageInscription() {
         <FormulaireInscription
           departements={resDepartements.data ?? []}
           communes={resCommunes.data ?? []}
-          montantFcfa={montantFcfa}
+                    adhesionFcfa={adhesionFcfa}
+          cotisationFcfa={cotisationFcfa}
         />
       </main>
       <Footer />

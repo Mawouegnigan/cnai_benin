@@ -141,6 +141,7 @@ export default async function PageEspace() {
         )}
       </section>
 
+      <Link href="/espace/cotisation" className="mt-5 block rounded-md bg-primary px-[25px] py-3 text-center text-white">Ma cotisation</Link>
       <h3 className="mt-6 text-xl font-semibold text-primary">Adhésion</h3>
       {adhesion ? (
         <>

@@ -21,11 +21,13 @@ function formaterMontant(montant: number): string {
 export default function FormulaireInscription({
   departements,
   communes,
-  montantFcfa,
+  adhesionFcfa,
+  cotisationFcfa,
 }: {
   departements: Departement[];
   communes: Commune[];
-  montantFcfa: number | null;
+    adhesionFcfa: number | null;
+  cotisationFcfa: number | null;
 }) {
   const [etat, action, enCours] = useActionState(inscrire, ETAT_INITIAL);
   const [departement, setDepartement] = useState("");
@@ -149,10 +151,11 @@ export default function FormulaireInscription({
 
         <div className="mt-5 rounded-[10px] border-l-[5px] border-primary bg-[#e6f0fa] p-[15px] text-left">
           <h3 className="font-bold">💳 Paiement obligatoire</h3>
-          <p>L&apos;inscription ne sera validée qu&apos;après paiement des frais d&apos;adhésion.</p>
-          {montantFcfa !== null && (
+                    <p>L&apos;inscription ne sera validée qu&apos;après paiement.</p>
+          {adhesionFcfa !== null && cotisationFcfa !== null && (
             <p>
-              <strong>Montant :</strong> {formaterMontant(montantFcfa)} FCFA
+              <strong>Montant :</strong> {formaterMontant(adhesionFcfa + cotisationFcfa)} FCFA (
+              {formaterMontant(adhesionFcfa)} d&apos;adhésion + {formaterMontant(cotisationFcfa)} de cotisation du premier mois)
             </p>
           )}
         </div>
