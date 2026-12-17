@@ -24,7 +24,7 @@ export class ErreurPaiementService extends Error {
 }
 
 // Le client n'est jamais exporte : ce module est le seul endroit ou la cle
-// de service est utilisee, et il ne donne acces qu'aux deux fonctions de paiement.
+// de service est utilisee, et il ne donne acces qu'aux trois fonctions de paiement.
 function creerClientService() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -98,4 +98,34 @@ export async function confirmerPaiement(
   }
 
   return data as ResultatConfirmation;
+}
+
+export async function creerPaiementCotisation(
+  profilId: string,
+  nbMois: number,
+): Promise<string> {
+  if (typeof profilId !== "string" || profilId.length === 0) {
+    throw new ErreurPaiementService("Identifiant de membre invalide.");
+  }
+  if (!Number.isInteger(nbMois) || nbMois < 1 || nbMois > 12) {
+    throw new ErreurPaiementService("Nombre de mois invalide.", "22023");
+  }
+
+  const client = creerClientService();
+  const { data, error } = await client.rpc("creer_paiement_cotisation", {
+    p_profil: profilId,
+    p_nb_mois: nbMois,
+  });
+
+  if (error) {
+    throw new ErreurPaiementService(
+      "Creation du paiement refusee par la base.",
+      error.code,
+    );
+  }
+  if (typeof data !== "string" || data.length === 0) {
+    throw new ErreurPaiementService("Reponse inattendue de la base.");
+  }
+
+  return data;
 }

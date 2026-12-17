@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import BlocPaiement from "./BlocPaiement";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export const dynamic = "force-dynamic";
@@ -120,9 +121,7 @@ export default async function PageCotisation() {
               {profil.statut === "suspendu" && (
                 <p className={`${ligne} font-bold text-[red]`}>Votre adhésion est suspendue.</p>
               )}
-              <p className="mt-3 text-sm text-gray-600">
-                Le paiement de la cotisation en ligne sera disponible prochainement.
-              </p>
+              <BlocPaiement profilId={user.id} mensualite={mensualite} />
             </section>
 
             <h3 className={titre}>Mes paiements</h3>
