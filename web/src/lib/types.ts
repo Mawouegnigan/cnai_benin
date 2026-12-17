@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "acceptations_documents": {
                   Row: {
@@ -133,6 +151,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"cotisations": {
+                  Row: {
+                    "created_at": string,"id": string,"mois": string,"paiement_id": string,"profil_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"mois": string,"paiement_id": string,"profil_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"mois"?: string,"paiement_id"?: string,"profil_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cotisations_paiement_id_fkey"
+      columns: ["paiement_id"]
+isOneToOne: false
+      referencedRelation: "paiements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cotisations_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"departements": {
                   Row: {
                     "code": string,"created_at": string,"id": number,"nom": string,"updated_at": string
@@ -215,14 +259,14 @@ isOneToOne: false
                   ]
                 },"paiements": {
                   Row: {
-                    "confirme_le": string | null,"created_at": string,"donateur_email": string | null,"donateur_nom": string | null,"id": string,"mode_simulation": boolean,"montant_fcfa": number,"profil_id": string | null,"reference_fedapay": string | null,"statut": Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at": string
+                    "confirme_le": string | null,"created_at": string,"donateur_email": string | null,"donateur_nom": string | null,"id": string,"mode_simulation": boolean,"montant_fcfa": number,"nb_mois": number | null,"profil_id": string | null,"reference_fedapay": string | null,"statut": Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa": number,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa": number,"nb_mois"?: number | null,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type": Database["public"]['Enums']["type_paiement"],"updated_at"?: string
                   }
                   Update: {
-                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa"?: number,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type"?: Database["public"]['Enums']["type_paiement"],"updated_at"?: string
+                    "confirme_le"?: string | null,"created_at"?: string,"donateur_email"?: string | null,"donateur_nom"?: string | null,"id"?: string,"mode_simulation"?: boolean,"montant_fcfa"?: number,"nb_mois"?: number | null,"profil_id"?: string | null,"reference_fedapay"?: string | null,"statut"?: Database["public"]['Enums']["statut_paiement"],"type"?: Database["public"]['Enums']["type_paiement"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -368,8 +412,22 @@ isOneToOne: true
 "annonce_lien_valide":
 { Args: { "p_lien": string }; Returns: boolean
                            },
+"arrieres_bloquent_reactivation":
+{ Args: { "p_profil": string }; Returns: boolean
+                           },
+"calculer_situation_cotisation":
+{ Args: { "p_dernier": string,"p_mois_courant": string }; Returns: {
+              "mois_impayes": number,"situation": Database["public"]['Enums']["situation_cotisation"]
+            }[]
+                           },
 "confirmer_paiement":
 { Args: { "p_devise": string,"p_montant": number,"p_reference": string }; Returns: string
+                           },
+"constater_pertes_membre_actif":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"creer_paiement_cotisation":
+{ Args: { "p_nb_mois": number,"p_profil": string }; Returns: string
                            },
 "creer_paiement_inscription":
 { Args: { "p_profil": string }; Returns: string
@@ -379,6 +437,11 @@ isOneToOne: true
                            },
 "est_membre_valide":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"ma_situation_cotisation":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "dernier_mois_couvert": string,"mois_impayes": number,"situation": Database["public"]['Enums']["situation_cotisation"]
+            }[]
                            },
 "paiement_inscription_confirme":
 { Args: { "p_profil": string }; Returns: boolean
@@ -406,12 +469,27 @@ isOneToOne: true
 "recalculer_role":
 { Args: { "p_profil_id": string }; Returns: undefined
                            },
+"renouveler_adhesion":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "adhesion_id": string,"debut": string,"fin": string
+            }[]
+                           },
 "signer_petition":
 { Args: { "p_petition_id": number }; Returns: boolean
+                           },
+"situation_cotisation_membre":
+{ Args: { "p_profil": string }; Returns: {
+              "dernier_mois_couvert": string,"mois_impayes": number,"situation": Database["public"]['Enums']["situation_cotisation"]
+            }[]
+                           },
+"situations_cotisation_admin":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "dernier_mois_couvert": string,"mois_impayes": number,"profil_id": string,"situation": Database["public"]['Enums']["situation_cotisation"]
+            }[]
                            }
           }
           Enums: {
-            "action_admin": "validation"|"rejet"|"suspension"|"reactivation"|"reouverture"|"changement_role"|"mandat_cree"|"mandat_termine"|"mandat_modifie"|"paiement_confirme"|"paiement_expire"|"paiement_confirmation_tardive","niveau_bureau": "departemental"|"national","role_type": "admin_national"|"admin_departement"|"membre","rubrique_contenu": "actualite"|"realisation","statut_membre": "en_attente"|"valide"|"rejete"|"suspendu","statut_paiement": "en_attente"|"confirme"|"echoue"|"annule","type_adhesion": "inscription"|"renouvellement","type_media": "texte"|"image"|"video"|"document","type_paiement": "inscription"|"renouvellement"|"don"
+            "action_admin": "validation"|"rejet"|"suspension"|"reactivation"|"reouverture"|"changement_role"|"mandat_cree"|"mandat_termine"|"mandat_modifie"|"paiement_confirme"|"paiement_expire"|"paiement_confirmation_tardive"|"perte_membre_actif","niveau_bureau": "departemental"|"national","role_type": "admin_national"|"admin_departement"|"membre","rubrique_contenu": "actualite"|"realisation","situation_cotisation": "sans_cotisation"|"a_jour"|"a_regulariser"|"en_retard"|"en_retard_prolonge","statut_membre": "en_attente"|"valide"|"rejete"|"suspendu","statut_paiement": "en_attente"|"confirme"|"echoue"|"annule","type_adhesion": "inscription"|"renouvellement","type_media": "texte"|"image"|"video"|"document","type_paiement": "inscription"|"renouvellement"|"don"|"cotisation"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -525,9 +603,13 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
           Enums: {
-            "action_admin": ["validation", "rejet", "suspension", "reactivation", "reouverture", "changement_role", "mandat_cree", "mandat_termine", "mandat_modifie", "paiement_confirme", "paiement_expire", "paiement_confirmation_tardive"],"niveau_bureau": ["departemental", "national"],"role_type": ["admin_national", "admin_departement", "membre"],"rubrique_contenu": ["actualite", "realisation"],"statut_membre": ["en_attente", "valide", "rejete", "suspendu"],"statut_paiement": ["en_attente", "confirme", "echoue", "annule"],"type_adhesion": ["inscription", "renouvellement"],"type_media": ["texte", "image", "video", "document"],"type_paiement": ["inscription", "renouvellement", "don"]
+            
+          }
+        },"public": {
+          Enums: {
+            "action_admin": ["validation", "rejet", "suspension", "reactivation", "reouverture", "changement_role", "mandat_cree", "mandat_termine", "mandat_modifie", "paiement_confirme", "paiement_expire", "paiement_confirmation_tardive", "perte_membre_actif"],"niveau_bureau": ["departemental", "national"],"role_type": ["admin_national", "admin_departement", "membre"],"rubrique_contenu": ["actualite", "realisation"],"situation_cotisation": ["sans_cotisation", "a_jour", "a_regulariser", "en_retard", "en_retard_prolonge"],"statut_membre": ["en_attente", "valide", "rejete", "suspendu"],"statut_paiement": ["en_attente", "confirme", "echoue", "annule"],"type_adhesion": ["inscription", "renouvellement"],"type_media": ["texte", "image", "video", "document"],"type_paiement": ["inscription", "renouvellement", "don", "cotisation"]
           }
         }
 } as const
