@@ -7,7 +7,9 @@ import { deconnecter } from "./actionsSession";
 const lienClasse =
   "block rounded px-2.5 py-3 text-white transition hover:bg-white/15 lg:py-1.5";
 const sousLienClasse =
-  "block px-3 py-2 text-white hover:bg-primary-dark lg:text-primary lg:hover:bg-primary lg:hover:text-white";
+  "block whitespace-nowrap px-3 py-2 text-white hover:bg-primary-dark lg:text-primary lg:hover:bg-primary lg:hover:text-white";
+const listeDeroulanteClasse =
+  "min-w-[180px] list-none flex-col bg-[#0050a0] py-2 lg:absolute lg:right-0 lg:top-full lg:z-[999] lg:hidden lg:rounded lg:bg-white lg:shadow-lg lg:group-focus-within:block lg:group-hover:block";
 
 export default function MenuEntete({
   connecte,
@@ -18,9 +20,10 @@ export default function MenuEntete({
 }) {
   const [ouvert, setOuvert] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
+  const [adminOuvert, setAdminOuvert] = useState(false);
 
   return (
-    <nav className="relative flex flex-col items-center bg-primary px-5 py-[15px] text-center lg:flex-row lg:justify-between lg:text-left">
+    <nav className="relative z-50 flex flex-col items-center bg-primary px-5 py-[15px] text-center lg:flex-row lg:justify-between lg:text-left">
       <Link href="/" className="mb-2.5 font-bold text-white lg:mb-0">
         CNAI-Bénin
       </Link>
@@ -67,10 +70,34 @@ export default function MenuEntete({
         </li>
 
         {estAdminNational && (
-          <li>
-            <Link href="/admin/inscriptions" className={lienClasse}>
-              Admin
-            </Link>
+          <li className="group relative">
+            <button
+              type="button"
+              className={`${lienClasse} w-full`}
+              aria-expanded={adminOuvert}
+              onClick={() => {
+                setAdminOuvert(!adminOuvert);
+                setProfilOuvert(false);
+              }}
+            >
+              Admin ⬇
+            </button>
+            <ul
+              className={`${
+                adminOuvert ? "flex" : "hidden"
+              } ${listeDeroulanteClasse}`}
+            >
+              <li>
+                <Link href="/admin/inscriptions" className={sousLienClasse}>
+                  Inscriptions
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/membres-statut" className={sousLienClasse}>
+                  Statut des membres
+                </Link>
+              </li>
+            </ul>
           </li>
         )}
 
@@ -79,14 +106,17 @@ export default function MenuEntete({
             type="button"
             className={`${lienClasse} w-full`}
             aria-expanded={profilOuvert}
-            onClick={() => setProfilOuvert(!profilOuvert)}
+            onClick={() => {
+              setProfilOuvert(!profilOuvert);
+              setAdminOuvert(false);
+            }}
           >
             Profil ⬇
           </button>
           <ul
             className={`${
               profilOuvert ? "flex" : "hidden"
-            } min-w-[180px] list-none flex-col bg-[#0050a0] py-2 lg:absolute lg:left-0 lg:top-full lg:z-[999] lg:hidden lg:rounded lg:bg-white lg:shadow-lg lg:group-focus-within:block lg:group-hover:block`}
+            } ${listeDeroulanteClasse}`}
           >
             {connecte ? (
               <>
