@@ -338,7 +338,7 @@ begin
 
   -- 5m. Suspension puis reactivation d'un membre valide
   perform pg_temp.essayer(c_e1,
-    format($q$update public.profils set statut = 'suspendu' where id = %L$q$, c_e5),
+    format($q$update public.profils set statut = 'suspendu', motif_suspension = 'Motif de test' where id = %L$q$, c_e5),
     'aucune', '5m suspension d''un membre valide');
   perform pg_temp.essayer(c_e1,
     format($q$update public.profils set statut = 'valide' where id = %L$q$, c_e5),
@@ -354,7 +354,7 @@ begin
   -- 5p. Suspension puis reactivation d'un admin de departement par l'API :
   --     la synchronisation du role (SECURITY DEFINER) ne doit pas etre bloquee par les gardes
   perform pg_temp.essayer(c_e1,
-    format($q$update public.profils set statut = 'suspendu' where id = %L$q$, c_e2),
+    format($q$update public.profils set statut = 'suspendu', motif_suspension = 'Motif de test' where id = %L$q$, c_e2),
     'aucune', '5p suspension d''un admin de departement par l''admin national');
   raise notice 'INFO role de e2 pendant la suspension : %',
     (select role from public.profils where id = c_e2);
@@ -364,6 +364,35 @@ begin
   raise notice 'INFO role de e2 apres reactivation : % (perimetre : %)',
     (select role from public.profils where id = c_e2),
     (select perimetre_departement_id from public.profils where id = c_e2);
+      -- 5r a 5x. Motif de suspension (migration 32)
+  perform pg_temp.essayer(c_e1,
+    format($q$update public.profils set statut = 'suspendu' where id = %L$q$, c_e5),
+    '23514', '5r suspension sans motif refusee');
+  perform pg_temp.essayer(c_e1,
+    format($q$update public.profils set statut = 'suspendu', motif_suspension = 'abc' where id = %L$q$, c_e5),
+    '23514', '5s suspension avec motif trop court refusee');
+  perform pg_temp.essayer(c_e1,
+    format($q$update public.profils set motif_suspension = 'Autre motif' where id = %L$q$, c_e5),
+    '42501', '5t motif non modifiable sans changement de statut');
+  perform pg_temp.essayer(c_e1,
+    format($q$update public.profils set statut = 'suspendu', motif_suspension = 'Absences repetees' where id = %L$q$, c_e5),
+    'aucune', '5u suspension avec motif');
+  perform pg_temp.verifier(
+    (select motif_suspension from public.profils where id = c_e5) = 'Absences repetees'
+    and exists (
+      select 1 from public.journal_admin
+       where cible_profil_id = c_e5 and action = 'suspension'
+         and details ->> 'motif_suspension' = 'Absences repetees'),
+    '5v motif enregistre et copie dans le journal');
+  perform pg_temp.essayer(c_e1,
+    format($q$update public.profils set statut = 'valide' where id = %L$q$, c_e5),
+    'aucune', '5w reactivation apres suspension motivee');
+  perform pg_temp.verifier(
+    (select motif_suspension from public.profils where id = c_e5) is null,
+    '5x motif vide apres reactivation');
+      perform pg_temp.essayer(c_e2,
+    format($q$update public.profils set statut = 'suspendu', motif_suspension = 'Motif de test' where id = %L$q$, c_e5),
+    '42501', '5y suspension par un admin de departement refusee');
 end;
 $$;
 

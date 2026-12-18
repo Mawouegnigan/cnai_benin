@@ -78,7 +78,7 @@ export default async function PageStatutMembres({
   // La base applique de toute facon ses gardes (42501, 23514).
   let requete = supabase
     .from("profils")
-    .select("id, nom, prenom, matricule, departement_id, statut")
+    .select("id, nom, prenom, matricule, departement_id, statut, motif_suspension")
     .neq("id", user.id);
   requete = filtre
     ? requete.eq("statut", filtre)
@@ -213,7 +213,14 @@ export default async function PageStatutMembres({
                             </td>
                             <td className={td}>
                               {suspendu ? (
-                                <span className="font-bold text-[#FF8C00]">Suspendu</span>
+                                <>
+                                  <span className="font-bold text-[#FF8C00]">Suspendu</span>
+                                  <span className="mt-1 block text-xs text-gray-600">
+                                    {m.motif_suspension
+                                      ? `Motif : ${m.motif_suspension}`
+                                      : "Aucun motif enregistré"}
+                                  </span>
+                                </>
                               ) : (
                                 <span className="font-bold text-success">Validé</span>
                               )}
