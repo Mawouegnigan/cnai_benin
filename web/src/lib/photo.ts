@@ -44,10 +44,14 @@ export async function verifierPhoto(
 // Depose le fichier dans {profil_id}/{horodatage}.{ext} avec la session du membre,
 // puis enregistre le chemin sur son profil. Renvoie false si une etape echoue
 // (le fichier depose est alors retire) : l'appelant decide s'il bloque ou non.
+// ancienChemin (lu en base par l'appelant, jamais fourni par le navigateur) :
+// l'ancienne photo est retiree une fois le profil mis a jour. Un echec de ce
+// retrait ne bloque rien : le membre a bien sa nouvelle photo.
 export async function deposerPhoto(
   supabase: ClientServeur,
   profilId: string,
   photo: PhotoVerifiee,
+  ancienChemin?: string | null,
 ): Promise<boolean> {
   const chemin = `${profilId}/${Date.now()}.${photo.ext}`;
   const { error: erreurDepot } = await supabase.storage
@@ -63,6 +67,11 @@ export async function deposerPhoto(
   if (erreurMaj || !data || data.length === 0) {
     await supabase.storage.from("photos").remove([chemin]);
     return false;
+  }
+
+  if (ancienChemin && ancienChemin !== chemin && ancienChemin.startsWith(`${profilId}/`)) {
+    const { error: erreurRetrait } = await supabase.storage.from("photos").remove([ancienChemin]);
+    if (erreurRetrait) console.error("Photo : ancien fichier non retire", erreurRetrait.message);
   }
   return true;
 }

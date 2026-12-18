@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { deposerPhoto, verifierPhoto } from "@/lib/photo";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export type EtatRenouvellement = { erreur: string | null };
+export type EtatPhoto = { erreur: string | null; succes: boolean };
 
 const MESSAGE_GENERIQUE =
   "Le renouvellement n'a pas pu aboutir. Veuillez réessayer dans un instant.";
@@ -41,4 +43,42 @@ export async function renouvelerCarte(): Promise<EtatRenouvellement> {
   revalidatePath("/espace");
   revalidatePath("/espace/cotisation");
   return { erreur: null };
+}
+
+const MESSAGE_PHOTO_ECHEC =
+  "La photo n'a pas pu être enregistrée. Veuillez réessayer dans un instant.";
+
+// Aucune valeur d'identite ne vient du navigateur : le membre est celui de la
+// session, et l'ancien chemin de la photo est lu en base. Le type reel et la
+// taille (2 Mo) sont verifies sur les octets du fichier (lib/photo.ts).
+export async function changerPhoto(
+  _etat: EtatPhoto,
+  formData: FormData,
+): Promise<EtatPhoto> {
+  const supabase = await creerClientServeur();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/connexion");
+
+  const fichier = formData.get("photo");
+  if (!(fichier instanceof File) || fichier.size === 0) {
+    return { erreur: "Choisissez d'abord une photo.", succes: false };
+  }
+  const verification = await verifierPhoto(fichier);
+  if (!verification.ok) return { erreur: verification.erreur, succes: false };
+
+  const { data: profil, error } = await supabase
+    .from("profils")
+    .select("statut, photo_path")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error || !profil) return { erreur: MESSAGE_PHOTO_ECHEC, succes: false };
+  if (profil.statut !== "valide") redirect("/attente");
+
+  const ok = await deposerPhoto(supabase, user.id, verification.photo, profil.photo_path);
+  if (!ok) return { erreur: MESSAGE_PHOTO_ECHEC, succes: false };
+
+  revalidatePath("/espace");
+  return { erreur: null, succes: true };
 }

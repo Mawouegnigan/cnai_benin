@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import BoutonRenouvellement from "./BoutonRenouvellement";
+import FormulairePhoto from "./FormulairePhoto";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mon espace - CNAI-Bénin" };
@@ -65,7 +66,7 @@ export default async function PageEspace() {
   const { data: profil, error: erreurProfil } = await supabase
     .from("profils")
     .select(
-      "nom, prenom, email, telephone, profession, etablissement, departement_id, commune_id, statut, matricule, valide_le",
+      "nom, prenom, email, telephone, profession, etablissement, departement_id, commune_id, statut, matricule, valide_le, photo_path",
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -133,8 +134,29 @@ export default async function PageEspace() {
     else renouvellement = "possible";
   }
 
+  // Bucket public : l'adresse se deduit du chemin, le nom change a chaque depot.
+  const photoUrl = profil.photo_path
+    ? supabase.storage.from("photos").getPublicUrl(profil.photo_path).data.publicUrl
+    : null;
+
   return (
     <Cadre>
+      <section className="mt-5 rounded-[10px] border border-[#ccc] bg-white p-5 text-center">
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photoUrl}
+            alt="Ma photo de profil"
+            className="mx-auto h-40 w-40 rounded-full object-cover"
+          />
+        ) : (
+          <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full border border-dashed border-[#ccc] text-sm text-[#888]">
+            Aucune photo
+          </div>
+        )}
+        <FormulairePhoto aPhoto={photoUrl !== null} />
+      </section>
+
       <section className="mt-5 rounded-[10px] border border-[#ccc] bg-white p-5">
         <p className="text-sm text-[#888]">Matricule</p>
         <p className="text-2xl font-bold text-primary">
