@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { reglement } from "@/contenu/textes/reglement";
 import { statuts } from "@/contenu/textes/statuts";
+import { deposerPhoto, verifierPhoto, type PhotoVerifiee } from "@/lib/photo";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { PROFESSIONS, type EtatInscription } from "./constantes";
 
@@ -80,7 +81,19 @@ export async function inscrire(
     );
   }
 
-  const { error } = await supabase.auth.signUp({
+  // Photo facultative : controlee avant de creer le compte (type reel et taille).
+  // Un navigateur ne peut pas conserver un fichier apres un refus : on le dit.
+  const brut = formData.get("photo");
+  let photo: PhotoVerifiee | null = null;
+  if (brut instanceof File && brut.size > 0) {
+    const controle = await verifierPhoto(brut);
+    if (!controle.ok) {
+      return refus(`${controle.erreur} Choisissez-la de nouveau, ou laissez ce champ vide.`);
+    }
+    photo = controle.photo;
+  }
+
+  const { data, error } = await supabase.auth.signUp({
     email,
     password: motDePasse,
     options: {
@@ -103,6 +116,11 @@ export async function inscrire(
     return refus(
       "Nous n'avons pas pu finaliser votre inscription avec ces informations. Veuillez vérifier votre adresse e-mail et votre numéro de téléphone. Si vous avez déjà un compte, vous pouvez vous connecter.",
     );
+  }
+
+  // Un echec du depot ne bloque pas l'inscription : la photo est facultative.
+  if (photo && data.session && data.user) {
+    await deposerPhoto(supabase, data.user.id, photo);
   }
 
   redirect("/attente");

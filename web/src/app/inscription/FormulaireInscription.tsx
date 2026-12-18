@@ -5,9 +5,15 @@ import ChampMotDePasse from "@/components/ChampMotDePasse";
 import TexteDefilant from "@/components/TexteDefilant";
 import { reglement } from "@/contenu/textes/reglement";
 import { statuts } from "@/contenu/textes/statuts";
-import { useActionState, useCallback, useState } from "react";
+import { useActionState, useCallback, useState, type ChangeEvent } from "react";
 import { inscrire } from "./actions";
 import { ETAT_INITIAL, PROFESSIONS } from "./constantes";
+import {
+  PHOTO_MESSAGE_FORMAT,
+  PHOTO_MESSAGE_TAILLE,
+  PHOTO_TAILLE_MAX,
+  PHOTO_TYPES_ACCEPTES,
+} from "@/lib/photo";
 
 type Departement = { id: number; nom: string };
 type Commune = { id: number; departement_id: number; nom: string };
@@ -35,8 +41,23 @@ export default function FormulaireInscription({
   const [reglementLu, setReglementLu] = useState(false);
   const [statutsAcceptes, setStatutsAcceptes] = useState(false);
   const [reglementAccepte, setReglementAccepte] = useState(false);
+  const [erreurPhoto, setErreurPhoto] = useState<string | null>(null);
   const lireStatuts = useCallback(() => setStatutsLus(true), []);
   const lireReglement = useCallback(() => setReglementLu(true), []);
+  // Controle de confort : le serveur reverifie le vrai type et la taille.
+  function controlerPhotoChoisie(e: ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0];
+    setErreurPhoto(null);
+    if (!fichier) return;
+    if (!PHOTO_TYPES_ACCEPTES.split(",").includes(fichier.type)) {
+      setErreurPhoto(PHOTO_MESSAGE_FORMAT);
+      e.target.value = "";
+    } else if (fichier.size > PHOTO_TAILLE_MAX) {
+      setErreurPhoto(PHOTO_MESSAGE_TAILLE);
+      e.target.value = "";
+    }
+  }
+
   const v = etat.valeurs;
   const communesDuDepartement = communes.filter(
     (c) => String(c.departement_id) === departement,
@@ -103,6 +124,26 @@ export default function FormulaireInscription({
             </option>
           ))}
         </select>
+
+        <div className="grid gap-1 text-left">
+          <label htmlFor="photo" className="text-sm font-semibold">
+            Photo (facultative)
+          </label>
+          <input
+            id="photo"
+            type="file"
+            name="photo"
+            accept={PHOTO_TYPES_ACCEPTES}
+            onChange={controlerPhotoChoisie}
+            className={champ}
+          />
+          <p className="text-xs text-gray-600">JPEG, PNG ou WebP, 2 Mo maximum.</p>
+          {erreurPhoto && (
+            <p className="text-sm font-bold text-[red]" role="alert">
+              {erreurPhoto}
+            </p>
+          )}
+        </div>
 
         <ChampMotDePasse name="password" placeholder="Mot de passe" etiquette="Mot de passe" className={champ} />
         <ChampMotDePasse name="confirm" placeholder="Confirmer" etiquette="Confirmer le mot de passe" className={champ} />
