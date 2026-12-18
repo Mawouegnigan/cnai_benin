@@ -1,6 +1,6 @@
 -- Test de la migration 11 : buckets de stockage
 -- Execution : Get-Content supabase\tests\buckets.sql -Raw | docker exec -i supabase_db_cnai_benin psql -U postgres -v ON_ERROR_STOP=1 > $env:TEMP\buc_out.txt 2>&1
--- Attendu : 22 lignes "NOTICE:  OK" (21 controles + 1re ligne doublee), 4 lignes DO, ROLLBACK.
+-- Attendu : 23 lignes "NOTICE:  OK" (22 controles + 1re ligne doublee), 4 lignes DO, ROLLBACK.
 
 begin;
 
@@ -74,23 +74,28 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 5a, 5b. storage.objects : RLS activee, aucune policy sur nos buckets
+-- 5a, 5b, 5g. storage.objects : RLS activee, policies seulement sur photos (migration 33)
 -- ---------------------------------------------------------------------------
 do $$
 begin
   perform pg_temp.verifie('5a RLS activee sur storage.objects',
     (select c.relrowsecurity from pg_class c
       where c.oid = 'storage.objects'::regclass));
-  perform pg_temp.verifie('5b aucune policy ne vise nos buckets',
+  perform pg_temp.verifie('5b aucune policy ne vise actualites, signatures ni quittances',
     (select count(*) = 0 from pg_policies p
       where p.schemaname = 'storage' and p.tablename = 'objects'
         and (coalesce(p.qual, '') || coalesce(p.with_check, ''))
-            ~ '(photos|actualites|signatures|quittances)'));
+            ~ '(actualites|signatures|quittances)'));
+  perform pg_temp.verifie('5g seules les 4 policies de la migration 33 visent photos',
+    (select count(*) = 4 and bool_and(p.policyname like 'photos\_%\_dossier\_propre')
+       from pg_policies p
+      where p.schemaname = 'storage' and p.tablename = 'objects'
+        and (coalesce(p.qual, '') || coalesce(p.with_check, '')) ~ 'photos'));
 end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 5c, 5d. L'API ne peut rien ecrire dans ces buckets
+-- 5c, 5d. L'API ne peut rien ecrire hors de son dossier photos, ni dans les buckets prives
 -- ---------------------------------------------------------------------------
 do $$
 begin
