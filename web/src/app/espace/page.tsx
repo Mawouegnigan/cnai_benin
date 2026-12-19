@@ -18,6 +18,13 @@ const TYPES_ADHESION = {
   renouvellement: "Renouvellement",
 } as const;
 
+const LIBELLES_QUITTANCE = {
+  inscription: "Inscription",
+  renouvellement: "Renouvellement",
+  cotisation: "Cotisation",
+  don: "Don",
+} as const;
+
 function formaterDate(date: string): string {
   return new Date(date).toLocaleDateString("fr-FR", { timeZone: FUSEAU });
 }
@@ -90,7 +97,14 @@ export default async function PageEspace() {
   // Seul un membre valide a un espace : les autres voient la page de statut.
   if (profil.statut !== "valide") redirect("/attente");
 
-  const [departementRes, communeRes, adhesionRes, situationRes, delaiRes] = await Promise.all([
+  const [
+    departementRes,
+    communeRes,
+    adhesionRes,
+    situationRes,
+    delaiRes,
+    quittancesRes,
+  ] = await Promise.all([
     supabase.from("departements").select("nom").eq("id", profil.departement_id).maybeSingle(),
     supabase.from("communes").select("nom").eq("id", profil.commune_id).maybeSingle(),
     supabase
@@ -106,6 +120,16 @@ export default async function PageEspace() {
       .select("valeur")
       .eq("cle", "delai_renouvellement_jours")
       .maybeSingle(),
+    // Filtre sur le proprietaire du paiement : la RLS laisse l'admin national
+    // lire toutes les quittances, mais cette liste ne montre que les siennes.
+    supabase
+      .from("quittances")
+      .select(
+        "id, numero, type, montant_fcfa, emise_le, mode_simulation, paiements!inner(profil_id)",
+      )
+      .eq("paiements.profil_id", user.id)
+      .order("emise_le", { ascending: false })
+      .limit(24),
   ]);
 
   if (adhesionRes.error) {
@@ -119,6 +143,7 @@ export default async function PageEspace() {
   }
 
   const adhesion = adhesionRes.data;
+  const quittances = quittancesRes.data ?? [];
   const echue = adhesion !== null && adhesion.date_fin < aujourdhui();
 
   // Renouvellement : la base reste l'autorite (renouveler_adhesion) ; ici on
@@ -228,6 +253,38 @@ export default async function PageEspace() {
         </p>
       )}
       {renouvellement === "possible" && <BoutonRenouvellement />}
+
+      <section className="mt-6 rounded-[10px] border border-[#ccc] bg-white p-5">
+        <h3 className="text-xl font-semibold text-primary">Mes quittances</h3>
+        {quittancesRes.error ? (
+          <p className={ligne}>Vos quittances sont momentanément indisponibles.</p>
+        ) : quittances.length === 0 ? (
+          <p className={ligne}>Aucune quittance pour le moment.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-[#eee]">
+            {quittances.map((q) => (
+              <li key={q.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div>
+                  <p className="font-semibold">
+                    {LIBELLES_QUITTANCE[q.type]} - {q.montant_fcfa.toLocaleString("fr-FR")} FCFA
+                  </p>
+                  <p className="text-sm text-[#888]">
+                    {formaterDate(q.emise_le)} - {q.numero}
+                    {q.mode_simulation ? " - simulation" : ""}
+                  </p>
+                </div>
+                {/* Lien simple, pas de Link : pas de prefetch, le PDF se genere au clic. */}
+                <a
+                  href={`/espace/quittance?id=${q.id}`}
+                  className="shrink-0 rounded-md bg-primary px-4 py-2 text-white"
+                >
+                  Télécharger
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <p className="mt-6 text-sm text-gray-600">
         Votre carte d&apos;adhérent, avec votre photo, sera disponible prochainement.
