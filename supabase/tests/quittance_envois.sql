@@ -1,4 +1,4 @@
--- Test de la migration 34 : suivi des envois d'e-mail des quittances.
+-- Test des migrations 34 et 35 : suivi des envois d'e-mail des quittances.
 -- Tout est annule a la fin (rollback).
 begin;
 
@@ -17,6 +17,8 @@ declare
   v_pay1 uuid;
   v_pay2 uuid;
   v_pay3 uuid;
+  v_pay7 uuid;
+  v_pay8 uuid;
   v_q1 uuid;
   v_q2 uuid;
   v_q3 uuid;
@@ -179,13 +181,13 @@ begin
   raise notice 'OK 9 : rattrapage sans reference, limite respectee';
 
   -- 10. droits : fonctions reservees a service_role, table fermee a l'API
-  if has_function_privilege('anon', 'public.reserver_envois_quittance(text,integer)', 'execute')
-     or has_function_privilege('authenticated', 'public.reserver_envois_quittance(text,integer)', 'execute')
+  if has_function_privilege('anon', 'public.reserver_envois_quittance(text,integer,boolean)', 'execute')
+     or has_function_privilege('authenticated', 'public.reserver_envois_quittance(text,integer,boolean)', 'execute')
      or has_function_privilege('anon', 'public.terminer_envoi_quittance(uuid,boolean,text)', 'execute')
      or has_function_privilege('authenticated', 'public.terminer_envoi_quittance(uuid,boolean,text)', 'execute') then
     raise exception 'ECHEC : une fonction d''envoi est ouverte a l''API';
   end if;
-  if not has_function_privilege('service_role', 'public.reserver_envois_quittance(text,integer)', 'execute')
+  if not has_function_privilege('service_role', 'public.reserver_envois_quittance(text,integer,boolean)', 'execute')
      or not has_function_privilege('service_role', 'public.terminer_envoi_quittance(uuid,boolean,text)', 'execute') then
     raise exception 'ECHEC : service_role ne peut pas executer les fonctions d''envoi';
   end if;
@@ -208,6 +210,34 @@ begin
     raise exception 'ECHEC : % quittance(s) sans ligne de suivi', v_n;
   end if;
   raise notice 'OK 11 : une ligne de suivi par quittance';
+
+  -- 12. interrupteur des paiements simules (migration 35)
+  insert into public.paiements (type, montant_fcfa, donateur_nom, donateur_email, reference_fedapay, mode_simulation)
+  values ('don', 500, 'Donateur D', 'd@test.local', 'SIM-E7', true)
+  returning id into v_pay7;
+  insert into public.paiements (type, montant_fcfa, donateur_nom, donateur_email, reference_fedapay, mode_simulation)
+  values ('don', 500, 'Donateur E', 'e@test.local', 'SIM-E8', false)
+  returning id into v_pay8;
+  update public.paiements set statut = 'confirme' where id in (v_pay7, v_pay8);
+
+  select count(*) into v_n from public.reserver_envois_quittance('SIM-E7', 1, false);
+  if v_n <> 0 then
+    raise exception 'ECHEC : un paiement simule a ete reserve alors que l''interrupteur est eteint';
+  end if;
+  select * into v_envoi from public.quittance_envois
+   where quittance_id = (select id from public.quittances where paiement_id = v_pay7);
+  if v_envoi.statut <> 'en_attente' or v_envoi.tentatives <> 0 or v_envoi.reserve_le is not null then
+    raise exception 'ECHEC : la ligne simulee devrait rester en_attente, intacte';
+  end if;
+  select count(*) into v_n from public.reserver_envois_quittance('SIM-E8', 1, false);
+  if v_n <> 1 then
+    raise exception 'ECHEC : un paiement non simule devrait etre reserve, interrupteur eteint';
+  end if;
+  select count(*) into v_n from public.reserver_envois_quittance('SIM-E7', 1, true);
+  if v_n <> 1 then
+    raise exception 'ECHEC : un paiement simule devrait etre reserve, interrupteur allume';
+  end if;
+  raise notice 'OK 12 : interrupteur des paiements simules';
 end;
 $$;
 
