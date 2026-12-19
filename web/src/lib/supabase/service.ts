@@ -1,8 +1,10 @@
 import "server-only";
+import { after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { genererQuittancePdf } from "@/lib/quittance-pdf";
+import { envoyerEmailQuittance } from "@/lib/quittance-email";
 
 export type ResultatConfirmation =
   | "confirme"
@@ -110,7 +112,14 @@ export async function confirmerPaiement(
     throw new ErreurPaiementService("Reponse inattendue de la base.");
   }
 
-  return data as ResultatConfirmation;
+  const resultat = data as ResultatConfirmation;
+  // Seul "confirme" a emis une quittance dans cet appel : on tente l'envoi
+  // de l'e-mail apres la reponse. Les deux autres valeurs ne declenchent rien.
+  if (resultat === "confirme") {
+    declencherEnvoiQuittance(reference);
+  }
+
+  return resultat;
 }
 
 export async function creerPaiementCotisation(
@@ -141,6 +150,207 @@ export async function creerPaiementCotisation(
   }
 
   return data;
+}
+
+// ---------------------------------------------------------------
+// Envoi de l'e-mail de quittance (migrations 34 et 35)
+// ---------------------------------------------------------------
+
+// Les fonctions SQL d'envoi ne sont pas dans types.ts (non regenere) : les deux
+// appels sont types ici, localement. A supprimer apres regeneration de types.ts.
+type ReponseRpc = {
+  data: unknown;
+  error: { code?: string; message: string } | null;
+};
+type ClientRpcLibre = {
+  rpc: (
+    fonction: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<ReponseRpc>;
+};
+
+type LigneEnvoiQuittance = {
+  quittance_id: string;
+  numero: string;
+  code_verification: string;
+  type: string;
+  montant_fcfa: number;
+  beneficiaire_nom: string;
+  beneficiaire_email: string | null;
+  mode_simulation: boolean;
+  emise_le: string;
+};
+
+export type BilanRattrapage = {
+  reservees: number;
+  envoyees: number;
+  echouees: number;
+};
+
+// Interrupteur : sans cette variable, les quittances de paiements simules
+// restent en_attente (aucun e-mail), et partiront au rattrapage une fois activee.
+function envoiSimulationActif(): boolean {
+  return process.env.QUITTANCE_EMAIL_SIMULATION === "oui";
+}
+
+function estLigneEnvoi(v: unknown): v is LigneEnvoiQuittance {
+  if (typeof v !== "object" || v === null) return false;
+  const l = v as Record<string, unknown>;
+  return (
+    typeof l.quittance_id === "string" &&
+    typeof l.numero === "string" &&
+    typeof l.code_verification === "string" &&
+    typeof l.type === "string" &&
+    typeof l.montant_fcfa === "number" &&
+    typeof l.beneficiaire_nom === "string" &&
+    (l.beneficiaire_email === null || typeof l.beneficiaire_email === "string") &&
+    typeof l.mode_simulation === "boolean" &&
+    typeof l.emise_le === "string"
+  );
+}
+
+async function reserverEnvoisQuittance(
+  reference: string | null,
+  limite: number,
+): Promise<LigneEnvoiQuittance[]> {
+  const client = creerClientService() as unknown as ClientRpcLibre;
+  const { data, error } = await client.rpc("reserver_envois_quittance", {
+    p_reference: reference,
+    p_limite: limite,
+    p_avec_simulation: envoiSimulationActif(),
+  });
+
+  if (error) {
+    throw new ErreurQuittanceService(
+      "Reservation de l'envoi refusee par la base.",
+      "reservation",
+    );
+  }
+  if (!Array.isArray(data) || !data.every(estLigneEnvoi)) {
+    throw new ErreurQuittanceService(
+      "Reponse inattendue de la base.",
+      "reservation",
+    );
+  }
+
+  return data;
+}
+
+async function terminerEnvoiQuittance(
+  quittanceId: string,
+  succes: boolean,
+  erreur: string | null,
+): Promise<void> {
+  const client = creerClientService() as unknown as ClientRpcLibre;
+  const { error } = await client.rpc("terminer_envoi_quittance", {
+    p_quittance_id: quittanceId,
+    p_succes: succes,
+    p_erreur: erreur,
+  });
+
+  if (error) {
+    throw new ErreurQuittanceService(
+      "Cloture de l'envoi refusee par la base.",
+      "cloture",
+    );
+  }
+}
+
+// Traite une ligne deja reservee. Ne leve jamais : renvoie true si l'e-mail est parti.
+async function traiterEnvoiQuittance(
+  l: LigneEnvoiQuittance,
+): Promise<boolean> {
+  if (!l.beneficiaire_email) {
+    try {
+      await terminerEnvoiQuittance(l.quittance_id, false, "adresse e-mail absente");
+    } catch (e) {
+      console.error("Quittance : cloture impossible", e);
+    }
+    return false;
+  }
+
+  try {
+    const pdf = await genererQuittancePdf({
+      numero: l.numero,
+      codeVerification: l.code_verification,
+      type: l.type,
+      montantFcfa: l.montant_fcfa,
+      beneficiaireNom: l.beneficiaire_nom,
+      emiseLe: l.emise_le,
+      modeSimulation: l.mode_simulation,
+    });
+    await envoyerEmailQuittance({
+      destinataireEmail: l.beneficiaire_email,
+      destinataireNom: l.beneficiaire_nom,
+      numero: l.numero,
+      type: l.type,
+      montantFcfa: l.montant_fcfa,
+      emiseLe: l.emise_le,
+      modeSimulation: l.mode_simulation,
+      pdf,
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "erreur inconnue";
+    console.error("Quittance : envoi echoue", l.numero, message);
+    try {
+      await terminerEnvoiQuittance(l.quittance_id, false, message);
+    } catch (e2) {
+      console.error("Quittance : cloture impossible", e2);
+    }
+    return false;
+  }
+
+  try {
+    await terminerEnvoiQuittance(l.quittance_id, true, null);
+  } catch (e) {
+    // L'e-mail est parti : la ligne restera en_cours puis sera reprise
+    // apres 15 minutes (risque de doublon accepte, jamais de perte).
+    console.error("Quittance : cloture impossible apres envoi", e);
+  }
+  return true;
+}
+
+// Envoi immediat apres une confirmation. Ne leve jamais.
+async function envoyerQuittancePourReference(reference: string): Promise<void> {
+  try {
+    const lignes = await reserverEnvoisQuittance(reference, 1);
+    for (const l of lignes) {
+      await traiterEnvoiQuittance(l);
+    }
+  } catch (e) {
+    console.error("Quittance : envoi immediat impossible", e);
+  }
+}
+
+// Lance l'envoi apres l'envoi de la reponse a l'utilisateur. Hors requete,
+// after() leve : on laisse alors le rattrapage quotidien s'en charger.
+function declencherEnvoiQuittance(reference: string): void {
+  try {
+    after(() => envoyerQuittancePourReference(reference));
+  } catch (e) {
+    console.error("Quittance : envoi differe au rattrapage", e);
+  }
+}
+
+// Rattrapage planifie : reprend les lignes en_attente, echouees (moins de
+// 5 tentatives) ou restees en_cours trop longtemps.
+export async function rattraperEnvoisQuittance(
+  limite: number = 25,
+): Promise<BilanRattrapage> {
+  if (!Number.isInteger(limite) || limite < 1 || limite > 100) {
+    throw new ErreurQuittanceService("Limite invalide.", "limite");
+  }
+
+  const lignes = await reserverEnvoisQuittance(null, limite);
+  let envoyees = 0;
+  for (const l of lignes) {
+    if (await traiterEnvoiQuittance(l)) envoyees += 1;
+  }
+  return {
+    reservees: lignes.length,
+    envoyees,
+    echouees: lignes.length - envoyees,
+  };
 }
 
 const DUREE_LIEN_SECONDES = 60;
