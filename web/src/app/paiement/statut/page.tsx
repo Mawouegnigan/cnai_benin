@@ -45,7 +45,7 @@ export default async function PageStatutPaiement() {
     supabase.from("profils").select("nom, prenom").eq("id", user.id).maybeSingle(),
     supabase
       .from("paiements")
-      .select("statut, montant_fcfa, confirme_le")
+      .select("id, statut, montant_fcfa, confirme_le")
       .eq("profil_id", user.id)
       .eq("type", "inscription")
       .order("created_at", { ascending: false })
@@ -56,6 +56,17 @@ export default async function PageStatutPaiement() {
   const profil = profilRes.data;
   const paiement = paiementRes.data;
   const lecturePossible = !profilRes.error && !paiementRes.error;
+  // Quittance du paiement confirme (lecture sous RLS : le membre ne voit que les siennes).
+  let quittanceId: string | null = null;
+  if (lecturePossible && paiement?.statut === "confirme") {
+    const { data: quittance } = await supabase
+      .from("quittances")
+      .select("id")
+      .eq("paiement_id", paiement.id)
+      .limit(1)
+      .maybeSingle();
+    quittanceId = quittance?.id ?? null;
+  }
   const issue = paiement ? ISSUES[paiement.statut] : null;
   const montantTexte = paiement
     ? String(paiement.montant_fcfa).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
@@ -94,6 +105,17 @@ export default async function PageStatutPaiement() {
             <p className="my-2.5 text-[1.1rem]">Montant : {montantTexte} FCFA</p>
             {dateConfirmation && <p className="my-2.5 text-[1.1rem]">Confirmé le {dateConfirmation}</p>}
             <p className="my-2.5 text-[1.1rem]">{issue.message}</p>
+                  {quittanceId && (
+                    <p className="my-2.5 text-[1.1rem]">
+                      {/* Lien simple, pas de Link : pas de prefetch, le PDF se genere au clic. */}
+                      <a
+                        href={`/espace/quittance?id=${quittanceId}`}
+                        className="font-bold text-primary underline"
+                      >
+                        Télécharger ma quittance (PDF)
+                      </a>
+                    </p>
+                  )}
             <Link
               href={paiement.statut === "confirme" ? "/attente" : "/paiement"}
               className="mt-4 inline-block rounded-md bg-success px-[25px] py-3 text-white"
