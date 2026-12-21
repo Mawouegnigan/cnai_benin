@@ -1,4 +1,4 @@
-
+﻿
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -102,6 +102,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"cartes_membre": {
+                  Row: {
+                    "code_verification": string,"emise_le": string,"id": string,"profil_id": string,"revoquee_le": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_verification": string,"emise_le"?: string,"id"?: string,"profil_id": string,"revoquee_le"?: string | null
+                  }
+                  Update: {
+                    "code_verification"?: string,"emise_le"?: string,"id"?: string,"profil_id"?: string,"revoquee_le"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cartes_membre_profil_id_fkey"
+      columns: ["profil_id"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"communes": {
                   Row: {
@@ -377,6 +397,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quittance_envois": {
+                  Row: {
+                    "created_at": string,"derniere_erreur": string | null,"envoye_le": string | null,"quittance_id": string,"reserve_le": string | null,"statut": string,"tentatives": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"derniere_erreur"?: string | null,"envoye_le"?: string | null,"quittance_id": string,"reserve_le"?: string | null,"statut"?: string,"tentatives"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"derniere_erreur"?: string | null,"envoye_le"?: string | null,"quittance_id"?: string,"reserve_le"?: string | null,"statut"?: string,"tentatives"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quittance_envois_quittance_id_fkey"
+      columns: ["quittance_id"]
+isOneToOne: true
+      referencedRelation: "quittances"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"quittances": {
                   Row: {
                     "annee": number,"beneficiaire_email": string | null,"beneficiaire_nom": string,"code_verification": string,"created_at": string,"emise_le": string,"id": string,"mode_simulation": boolean,"montant_fcfa": number,"numero": string,"paiement_id": string,"pdf_path": string | null,"sequence": number,"type": Database["public"]['Enums']["type_paiement"],"updated_at": string
@@ -443,6 +483,9 @@ isOneToOne: true
               "dernier_mois_couvert": string,"mois_impayes": number,"situation": Database["public"]['Enums']["situation_cotisation"]
             }[]
                            },
+"obtenir_carte_membre":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "paiement_inscription_confirme":
 { Args: { "p_profil": string }; Returns: boolean
                            },
@@ -474,6 +517,11 @@ isOneToOne: true
               "adhesion_id": string,"debut": string,"fin": string
             }[]
                            },
+"reserver_envois_quittance":
+{ Args: { "p_avec_simulation"?: boolean,"p_limite"?: number,"p_reference"?: string }; Returns: {
+              "annee": number,"beneficiaire_email": string,"beneficiaire_nom": string,"code_verification": string,"emise_le": string,"mode_simulation": boolean,"montant_fcfa": number,"numero": string,"quittance_id": string,"sequence": number,"tentatives": number,"type": Database["public"]['Enums']["type_paiement"]
+            }[]
+                           },
 "signer_petition":
 { Args: { "p_petition_id": number }; Returns: boolean
                            },
@@ -485,6 +533,14 @@ isOneToOne: true
 "situations_cotisation_admin":
 { Args: Record<PropertyKey, never>; Returns: {
               "dernier_mois_couvert": string,"mois_impayes": number,"profil_id": string,"situation": Database["public"]['Enums']["situation_cotisation"]
+            }[]
+                           },
+"terminer_envoi_quittance":
+{ Args: { "p_erreur"?: string,"p_quittance_id": string,"p_succes": boolean }; Returns: boolean
+                           },
+"verifier_carte_membre":
+{ Args: { "p_code": string }; Returns: {
+              "departement_nom": string,"etat": string,"membre_matricule": string,"membre_nom": string,"membre_prenom": string,"valable_jusqu": string
             }[]
                            }
           }
