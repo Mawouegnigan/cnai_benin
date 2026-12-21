@@ -51,7 +51,7 @@ export function libelleType(type: string): string {
 // Les polices standard du PDF ne dessinent que le jeu WinAnsi : un caractere
 // hors de ce jeu ferait echouer toute la generation. On garde ce qui est connu,
 // on retire l'accent sinon, et on remplace le reste par un point d'interrogation.
-function nettoyer(texte: string, police: PDFFont): string {
+export function nettoyer(texte: string, police: PDFFont): string {
   const connus = new Set(police.getCharacterSet());
   let sortie = "";
   for (const c of texte.normalize("NFC")) {
@@ -68,7 +68,7 @@ function nettoyer(texte: string, police: PDFFont): string {
   return sortie.replace(/ {2,}/g, " ").trim();
 }
 
-function decouper(texte: string, police: PDFFont, taille: number, largeur: number): string[] {
+export function decouper(texte: string, police: PDFFont, taille: number, largeur: number): string[] {
   const lignes: string[] = [];
   let courante = "";
   for (const mot of texte.split(" ")) {
