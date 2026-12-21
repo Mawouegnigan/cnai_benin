@@ -252,7 +252,7 @@ export default async function PageEspace() {
           </Link>
         </p>
       )}
-      {renouvellement === "possible" && <BoutonRenouvellement />}
+      {renouvellement === "possible" && <BoutonRenouvellement />}{profil.statut === "valide" && adhesion && !echue && (<a href="/espace/carte" target="_blank" rel="noopener" className="mt-5 block rounded-md bg-success px-[25px] py-3 text-center text-white">Ma carte de membre</a>)}
 
       <section className="mt-6 rounded-[10px] border border-[#ccc] bg-white p-5">
         <h3 className="text-xl font-semibold text-primary">Mes quittances</h3>
