@@ -29,7 +29,7 @@ export default async function PageAttente() {
     .eq("id", user.id)
     .maybeSingle();
 
-  return (
+  const { data: paiements } = await supabase.from("paiements").select("id").eq("profil_id", user.id).eq("type", "inscription").eq("statut", "confirme").limit(1); return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="mx-auto w-[90%] max-w-[600px] flex-1 py-6">
@@ -55,7 +55,7 @@ export default async function PageAttente() {
                 <strong>Motif :</strong> {profil.motif_rejet}
               </p>
             )}
-            {profil.statut === "valide" && (
+            {profil.statut === "en_attente" && paiements?.length === 0 && (<Link href="/paiement" className="my-4 block rounded-md bg-primary px-[25px] py-3 text-center text-white">Payer mon inscription</Link>)}{profil.statut === "valide" && (
               <p className={ligne}>
                 Votre adhésion est validée.{" "}
                 <Link href="/espace" className="font-semibold text-primary underline">

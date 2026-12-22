@@ -123,5 +123,5 @@ export async function inscrire(
     await deposerPhoto(supabase, data.user.id, photo);
   }
 
-  redirect("/attente");
+  redirect("/paiement");
 }
