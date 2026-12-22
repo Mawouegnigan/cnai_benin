@@ -211,15 +211,15 @@ export async function genererCartePdf(d: DonneesCarte): Promise<Uint8Array> {
   const qrCote = 36;
   const qrX = 6;
   const qrHaut = 189;
-  const module = qrCote / (n + 2 * calme);
+  const tailleModule = qrCote / (n + 2 * calme);
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (qr.isDark(r, c)) {
         page.drawRectangle({
-          x: qrX + (c + calme) * module,
-          y: y(qrHaut + (r + calme + 1) * module),
-          width: module + 0.03,
-          height: module + 0.03,
+          x: qrX + (c + calme) * tailleModule,
+          y: y(qrHaut + (r + calme + 1) * tailleModule),
+          width: tailleModule + 0.03,
+          height: tailleModule + 0.03,
           color: rgb(0, 0, 0),
         });
       }
